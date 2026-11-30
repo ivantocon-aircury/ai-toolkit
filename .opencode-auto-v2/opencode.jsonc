@@ -4,7 +4,8 @@
   "update": "notify",
   "snapshots": true,
   "formatter": true,
-  "lsp": false,
+  // Built-in language servers report diagnostics to agents after each edit.
+  "lsp": true,
   // Build's default model is chosen per machine through the background
   // service environment, so one profile serves machines with different providers:
   //   opencode service set env OPENCODE_MODEL claude-agent/opus    # Claude available

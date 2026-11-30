@@ -36,7 +36,11 @@ This repository intentionally does not prescribe a copy or installation script.
 OpenCode reloads configuration, agents, commands, skills, plugins, and MCP
 servers after a profile change. Use `/reload` to force a full reload when needed.
 The profile's `cli.json` enables terminal-title updates, so session-title changes
-can also appear in a supporting terminal window or terminal-emulator tab.
+can also appear in a supporting terminal window or terminal-emulator tab, and
+system notifications and sounds when a session finishes or needs attention.
+OpenCode V2 no longer reads `tui.json`; delete it from an existing installation.
+The profile also enables built-in language servers (`"lsp": true`), so agents
+see type and lint diagnostics right after each edit.
 
 ## Background Service
 
