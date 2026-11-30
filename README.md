@@ -258,7 +258,7 @@ Use the active project's configured tracker integration and board conventions.
   with a clear title, structured description, acceptance criteria, and open
   questions. Keeps the author's original text, doesn't move the card, and
   updates the board only after you approve the proposed changes.
-- `@work-on-card [reference or link]`: picks the card you reference, otherwise
+- `@work-on [reference or link]`: picks the card you reference, otherwise
   a card created earlier in the session, otherwise the top card in the
   "to work on" column (the one you name, the repository's documented column,
   or `Backlog`; if none exists, it lists the board's columns and asks).
