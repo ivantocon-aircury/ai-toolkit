@@ -33,11 +33,42 @@ This repository intentionally does not prescribe a copy or installation script.
   Use this profile only in an isolated environment.
   Install the complete profile, including `plugins/` and `instructions/`.
 
+OpenCode reloads configuration, agents, commands, skills, plugins, and MCP
+servers after a profile change. Use `/reload` to force a full reload when needed.
+The profile's `cli.json` enables terminal-title updates, so session-title changes
+can also appear in a supporting terminal window or terminal-emulator tab.
+
+## Background Service
+
+Run OpenCode as the background service. Configure it once per machine; the
+settings persist in `~/.config/opencode/service.json`, which is machine-specific:
+do not overwrite or delete it when installing or syncing the profile.
+
+```sh
+# Listen address and port. 127.0.0.1 accepts local connections only;
+# 0.0.0.0 accepts connections from other hosts on the network.
+opencode service set hostname 127.0.0.1   # or: opencode service set hostname 0.0.0.0
+opencode service set port 4096
+
+# Build's default model (see below)
+opencode service set env OPENCODE_MODEL claude-agent/opus
+
+# Temporary files (see below)
+opencode service set env CLAUDE_CODE_TMPDIR /tmp/opencode
+
+# Start the service
+opencode service start
+```
+
+Setting service configuration stops the service, so run `opencode service start`
+after any change. `opencode service status` shows whether it is running.
+Use `0.0.0.0` only on a trusted network or behind a firewall: it exposes the
+server, including its shell and file access, to every host that can reach the port.
+
 ### Per-machine default model
 
 The profile sets `"model": "{env:OPENCODE_MODEL}"`, so the same files work on
-machines with different providers. Set the variable once per machine on the
-shared background service, which persists it in `~/.config/opencode/service.json`:
+machines with different providers:
 
 ```sh
 # Machine with the Claude Code integration
@@ -47,17 +78,45 @@ opencode service set env OPENCODE_MODEL claude-agent/opus
 opencode service set env OPENCODE_MODEL openai/gpt-6.1-sol
 ```
 
-Setting service configuration stops the service; the next OpenCode start, or
-`opencode service start`, picks up the value. `service.json` is machine-specific:
-do not overwrite or delete it when installing or syncing the profile. If the
-variable is unset, OpenCode falls back to the newest available supported model.
-The root default keeps no `#variant`, so the model's default reasoning effort
-applies. A model already selected for a session takes precedence.
+If the variable is unset, OpenCode falls back to the newest available supported
+model. The root default keeps no `#variant`, so the model's default reasoning
+effort applies. A model already selected for a session takes precedence.
 
-OpenCode reloads configuration, agents, commands, skills, plugins, and MCP
-servers after a profile change. Use `/reload` to force a full reload when needed.
-The profile's `cli.json` enables terminal-title updates, so session-title changes
-can also appear in a supporting terminal window or terminal-emulator tab.
+### Temporary files
+
+Agent temporary files belong under `/tmp/opencode`. The profile allows that
+directory as an external directory, so files there don't trigger permission prompts.
+
+- OpenCode uses `/tmp/opencode` as its temporary directory by default and
+  directs agents to it; no setting is required. Check it with
+  `opencode debug paths tmp`.
+- Claude Code (the `claude-agent` provider) keeps its session scratchpad and
+  attached images under `/tmp/claude-<uid>/` by default. Point it at the shared
+  root with `opencode service set env CLAUDE_CODE_TMPDIR /tmp/opencode`; it then
+  uses `/tmp/opencode/claude-<uid>/`. Claude Code ignores this variable in
+  project settings, so set it on the service.
+
+Other paths in `/tmp` still require approval.
+
+### Timeline detail
+
+The web and app clients store the session timeline settings themselves, not in
+the profile, so set them once per client under **Settings → Timeline detail →
+Advanced** (the preset slider then shows **Custom**):
+
+| Item | Group | Collapse |
+| --- | --- | --- |
+| Shell | On | On |
+| Edits | Off | On |
+| Thinking | On | On |
+| Subagents | Off | — |
+| Notices | On | — |
+| Other tools | On | — |
+| Commentary | Off | — |
+
+Keep every item visible (eye icon on). The settings collapse routine noise
+(shell output, reasoning, tool calls, notices) while keeping each edited file,
+subagent delegation, and the agent's progress commentary visible individually.
 
 ## Global Instructions
 
