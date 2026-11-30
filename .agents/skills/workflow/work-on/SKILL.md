@@ -1,11 +1,11 @@
 ---
-name: work-on-card
+name: work-on
 description: Use when the user explicitly asks to work on a Kanban card or issue. Select the card, rename the active OpenCode session, follow the project's workflow, and, with user approval for every board action, push, and pull request, hand off the completed work.
 ---
 
 # Work On Card
 
-An explicit `@work-on-card` invocation requests work on one card. It does not
+An explicit `@work-on` invocation requests work on one card. It does not
 authorize board writes, pushes, or pull requests: each of those needs the
 user's approval at the moment it is about to happen.
 
