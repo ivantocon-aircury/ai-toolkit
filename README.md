@@ -18,9 +18,10 @@ commands, versions, issue-reference format, or demonstrated conventions.
 
 ## Profiles
 
-Install `.opencode-auto-v2` as `~/.config/opencode` and expose this repository's
-`.agents/skills` as `~/.agents/skills`; OpenCode discovers that location natively.
-This repository intentionally does not prescribe a copy or installation script.
+Copy `.opencode-auto-v2` into `~/.config/opencode` and this repository's
+`.agents/skills` into `~/.agents/skills`; OpenCode discovers those locations
+natively. See [Installation](#installation). This repository intentionally does
+not ship an installation script.
 
 - `.opencode-auto-v2` is intended for isolated development environments. It
   reads Build's default model from `OPENCODE_MODEL` (see
@@ -48,27 +49,35 @@ see type and lint diagnostics right after each edit.
 
 ```sh
 git clone https://github.com/ivantocon-aircury/ai-toolkit.git ~/work/ai-toolkit
-ln -s ~/work/ai-toolkit/.opencode-auto-v2 ~/.config/opencode
+mkdir -p ~/.config/opencode
+cp -r ~/work/ai-toolkit/.opencode-auto-v2/. ~/.config/opencode/
 ```
 
-Then expose the skills in one of two ways:
+Copy rather than link: OpenCode writes machine-specific files into
+`~/.config/opencode` (such as `service.json`, which stores the secrets set with
+`opencode service set env`), and a link would put them inside this repository's
+working tree. The copy merges into the directory and leaves those files alone.
+To update, run `git pull` in the clone and repeat the `cp`. Files deleted from
+the repository are not removed from the copy; delete them by hand.
 
-- **Symlink (simple)**: `ln -s ~/work/ai-toolkit/.agents/skills ~/.agents/skills`.
-  Skills installed later by other tools into `~/.agents/skills` would be written
-  into this repository's working tree, so use this only if you install no
-  third-party skills, or keep those out of Git yourself.
-- **Skills CLI (recommended with third-party skills)**: keep `~/.agents/skills`
-  a real directory managed by the [`skills`](https://www.npmjs.com/package/skills)
-  CLI, which finds the nested `<area>/<name>` layout:
+Then install the skills in one of two ways. Both copy into `~/.agents/skills`,
+which OpenCode reads natively and which other tools can share:
+
+- **Plain copy**:
+  `mkdir -p ~/.agents/skills && cp -r ~/work/ai-toolkit/.agents/skills/. ~/.agents/skills/`.
+  The nested `<area>/<name>` layout is kept.
+- **Skills CLI**: the [`skills`](https://www.npmjs.com/package/skills) CLI finds the
+  nested layout and tracks what it installs:
 
   ```sh
   npx skills add ~/work/ai-toolkit --list                    # preview
   npx skills add ~/work/ai-toolkit --skill '*' -g -y
   ```
 
-  Without `-a`, skills go to `~/.agents/skills`, which OpenCode reads natively.
-  They are copied, so re-run with `--force` after pulling to refresh them.
-  Check what is installed with `npx skills list -g`.
+  Without `-a`, skills go to `~/.agents/skills`. Re-run with `--force` after
+  pulling to refresh them. Check what is installed with `npx skills list -g`.
+
+Use one method for this toolkit's skills, not both.
 
 ### 2. Skills from other repositories
 
@@ -100,8 +109,6 @@ playwright-cli install --skills=agents --global       # into ~/.agents/skills
 instead of the current project. The same skill can come from the `skills` CLI:
 `npx skills add microsoft/playwright-cli -g`. Use one method, not both.
 Update by re-running the install after upgrading the package.
-If `~/.agents/skills` is the symlink from step 1, this writes into the toolkit
-checkout; prefer the skills CLI route above.
 
 **Browsers.** A browser must exist wherever `playwright-cli` runs, and the agent's
 shell runs on the host. Because projects run Playwright in containers, the
@@ -149,6 +156,23 @@ repository. Setting service configuration stops the service, so start it again
 (see [Background Service](#background-service)). Without the variable, Context7
 still works but with lower rate limits.
 
+### 5. WakaTime
+
+The profile loads the `opencode-wakatime` plugin, which sends heartbeats through
+`wakatime-cli` (the plugin downloads it on first use). `wakatime-cli` reads its
+API key from `WAKATIME_API_KEY`, and the plugin passes the service environment on,
+so no `~/.wakatime.cfg` is needed. Copy your key from
+[wakatime.com/api-key](https://wakatime.com/api-key) and set it on the service:
+
+```sh
+opencode service set env WAKATIME_API_KEY <key>
+opencode service start
+```
+
+The key never lives in the repository. Without it, and without an `api_key` in
+`~/.wakatime.cfg`, no time is tracked. To read it from another location, set
+`WAKATIME_HOME` the same way; it relocates the config and logs.
+
 ## Background Service
 
 Run OpenCode as the background service. Configure it once per machine; the
@@ -172,6 +196,9 @@ opencode service set env AIRCURY_ANTHROPIC_GATEWAY_TOKEN <token>
 
 # Context7 API key (see "MCP servers" above)
 opencode service set env CONTEXT7_API_KEY <key>
+
+# WakaTime API key (see "WakaTime" above)
+opencode service set env WAKATIME_API_KEY <key>
 
 # Start the service
 opencode service start
