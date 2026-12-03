@@ -127,12 +127,27 @@ The profile's `mcp.servers` entry configures these:
 
 | Server | Needs | Notes |
 | --- | --- | --- |
-| `context7` | Node.js (`npx`) | Current library documentation. |
+| `context7` | Node.js (`npx`); `CONTEXT7_API_KEY` recommended | Current library documentation. The profile passes `CONTEXT7_API_KEY` to the server as its API key; without it the server runs keyless with lower rate limits. |
 | `maestro` | [Maestro CLI](https://docs.maestro.dev/maestro-cli/how-to-install-maestro-cli) on `PATH` | Mobile and web UI test authoring and execution. The server is bundled in the CLI (`maestro mcp`); upgrading the CLI upgrades it. Cloud tools need `maestro login` or `MAESTRO_CLOUD_API_KEY`. |
 | `next-devtools` | Node.js 20.19+, Next.js 16+ dev server running | Runtime errors, routes, and logs from `/_next/mcp`. Pinned version; telemetry disabled with `NEXT_TELEMETRY_DISABLED=1`. |
 
 Install the Maestro CLI before starting OpenCode; without it that one server
 fails to start. Run `/reload` after changing the profile.
+
+#### Context7 API key
+
+Create a free key at [context7.com/dashboard](https://context7.com/dashboard)
+and set it once per machine on the background service, replacing `<key>`:
+
+```sh
+opencode service set env CONTEXT7_API_KEY <key>
+opencode service start
+```
+
+The profile reads it with `{env:CONTEXT7_API_KEY}`, so the secret never lives in the
+repository. Setting service configuration stops the service, so start it again
+(see [Background Service](#background-service)). Without the variable, Context7
+still works but with lower rate limits.
 
 ## Background Service
 
@@ -154,6 +169,9 @@ opencode service set env CLAUDE_CODE_TMPDIR /tmp/opencode
 
 # Anthropic gateway token (see below)
 opencode service set env AIRCURY_ANTHROPIC_GATEWAY_TOKEN <token>
+
+# Context7 API key (see "MCP servers" above)
+opencode service set env CONTEXT7_API_KEY <key>
 
 # Start the service
 opencode service start

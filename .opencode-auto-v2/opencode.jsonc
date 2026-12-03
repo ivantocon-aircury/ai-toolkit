@@ -104,9 +104,12 @@
   "plugins": ["opencode-wakatime", "./plugins/task-worktrees"],
   "mcp": {
     "servers": {
+      // The API key comes from the service environment (see README, "MCP servers");
+      // never inline it here. An unset CONTEXT7_API_KEY leaves the server keyless.
       "context7": {
         "type": "local",
-        "command": ["npx", "-y", "@upstash/context7-mcp@4.0.3"]
+        "command": ["npx", "-y", "@upstash/context7-mcp@4.0.3"],
+        "environment": { "CONTEXT7_API_KEY": "{env:CONTEXT7_API_KEY}" }
       },
       // Bundled in the Maestro CLI, which must be installed and on PATH.
       "maestro": {
