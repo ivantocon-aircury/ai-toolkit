@@ -14,6 +14,16 @@
   // the newest available supported model. The root default keeps no `#variant`,
   // so the model's default reasoning effort applies. Subagents pin their own GPT models.
   "model": "{env:OPENCODE_MODEL}",
+  // Anthropic traffic goes through the Aircury gateway. The token comes from the
+  // service environment (see README, "Anthropic gateway"); never inline it here.
+  "providers": {
+    "anthropic": {
+      "settings": {
+        "baseURL": "https://proxy.gate.aircury.net",
+        "apiKey": "{env:AIRCURY_ANTHROPIC_GATEWAY_TOKEN}"
+      }
+    }
+  },
   // Build owns a task from implementation through verification.
   "default_agent": "build",
   // The native task_worktree adapter appends the canonical project name.
