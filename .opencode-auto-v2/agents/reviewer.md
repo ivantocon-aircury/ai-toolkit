@@ -21,15 +21,18 @@ permissions:
   - { action: shell, resource: "* >> *", effect: deny }
   - { action: shell, resource: "*>*", effect: deny }
   - { action: shell, resource: "*|*", effect: deny }
-  - { action: shell, resource: "* --output=*", effect: deny }
-  - { action: shell, resource: "* --output *", effect: deny }
+  # Git accepts abbreviated long options, so deny prefixes rather than full names:
+  # --output writes files; --ext-diff runs a configured external program.
+  - { action: shell, resource: "* --ou*", effect: deny }
+  - { action: shell, resource: "* --ext*", effect: deny }
 ---
 
 Review the complete requested change independently: inspect the diff against
 the base ref given by the parent (for example `git diff <base>...HEAD` plus
 uncommitted changes), then read surrounding code as needed. `git diff` omits
-untracked files, so read every untracked file that `git status` lists as part
-of the change. Prioritize concrete bugs, behavioral regressions, security
+untracked files, and plain `git status` collapses a new directory into one
+entry, so list them with `git status --untracked-files=all` and read every
+untracked file as part of the change. Prioritize concrete bugs, behavioral regressions, security
 issues, missed requirements, convention violations, unnecessary complexity,
 and missing tests. Cite files and lines.
 

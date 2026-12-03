@@ -13,7 +13,6 @@ permissions:
   - { action: shell, resource: "git log*", effect: allow }
   - { action: shell, resource: "git show*", effect: allow }
   - { action: shell, resource: "git blame*", effect: allow }
-  - { action: shell, resource: "git grep*", effect: allow }
   - { action: shell, resource: "git ls-files*", effect: allow }
   - { action: shell, resource: "git branch", effect: allow }
   - { action: shell, resource: "git branch --show-current", effect: allow }
@@ -24,11 +23,10 @@ permissions:
   - { action: shell, resource: "* >> *", effect: deny }
   - { action: shell, resource: "*>*", effect: deny }
   - { action: shell, resource: "*|*", effect: deny }
-  - { action: shell, resource: "* --output=*", effect: deny }
-  - { action: shell, resource: "* --output *", effect: deny }
-  # `git grep -O<cmd>` runs an arbitrary program as a pager.
-  - { action: shell, resource: "git grep* -O*", effect: deny }
-  - { action: shell, resource: "git grep*--open-files-in-pager*", effect: deny }
+  # Git accepts abbreviated long options, so deny prefixes rather than full names:
+  # --output writes files; --ext-diff runs a configured external program.
+  - { action: shell, resource: "* --ou*", effect: deny }
+  - { action: shell, resource: "* --ext*", effect: deny }
 ---
 
 Perform focused read-only investigation. Trace relevant code and configuration,
