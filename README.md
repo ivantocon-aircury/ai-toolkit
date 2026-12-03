@@ -42,6 +42,98 @@ OpenCode V2 no longer reads `tui.json`; delete it from an existing installation.
 The profile also enables built-in language servers (`"lsp": true`), so agents
 see type and lint diagnostics right after each edit.
 
+## Installation
+
+### 1. This toolkit
+
+```sh
+git clone https://github.com/ivantocon-aircury/ai-toolkit.git ~/work/ai-toolkit
+ln -s ~/work/ai-toolkit/.opencode-auto-v2 ~/.config/opencode
+```
+
+Then expose the skills in one of two ways:
+
+- **Symlink (simple)**: `ln -s ~/work/ai-toolkit/.agents/skills ~/.agents/skills`.
+  Skills installed later by other tools into `~/.agents/skills` would be written
+  into this repository's working tree, so use this only if you install no
+  third-party skills, or keep those out of Git yourself.
+- **Skills CLI (recommended with third-party skills)**: keep `~/.agents/skills`
+  a real directory managed by the [`skills`](https://www.npmjs.com/package/skills)
+  CLI, which finds the nested `<area>/<name>` layout:
+
+  ```sh
+  npx skills add ~/work/ai-toolkit --list                    # preview
+  npx skills add ~/work/ai-toolkit --skill '*' -g -y
+  ```
+
+  Without `-a`, skills go to `~/.agents/skills`, which OpenCode reads natively.
+  They are copied, so re-run with `--force` after pulling to refresh them.
+  Check what is installed with `npx skills list -g`.
+
+### 2. Skills from other repositories
+
+The same CLI installs skills from any GitHub repository, so toolkit and external
+skills live side by side:
+
+```sh
+npx skills add <owner>/<repo> --list                  # see what it offers
+npx skills add <owner>/<repo> -s <skill> -g
+npx skills update -g                                  # update installed skills
+npx skills remove <skill> -g
+```
+
+Review a third-party skill before installing it: skills are instructions your
+agent follows, and `-y` skips the confirmation prompt.
+
+### 3. Playwright (CLI and skills)
+
+Playwright's skills ship with its CLI, which is token-efficient for coding agents
+compared with Playwright MCP. Requires Node.js 20 or newer.
+
+```sh
+npm install -g @playwright/cli@latest
+playwright-cli install --skills=agents --global       # into ~/.agents/skills
+```
+
+`--skills` defaults to `claude` (`.claude/skills`); `agents` targets the
+`.agents/skills` location OpenCode reads, and `--global` uses the home directory
+instead of the current project. The same skill can come from the `skills` CLI:
+`npx skills add microsoft/playwright-cli -g`. Use one method, not both.
+Update by re-running the install after upgrading the package.
+If `~/.agents/skills` is the symlink from step 1, this writes into the toolkit
+checkout; prefer the skills CLI route above.
+
+**Browsers.** A browser must exist wherever `playwright-cli` runs, and the agent's
+shell runs on the host. Because projects run Playwright in containers, the
+toolkit does not install browsers on the host by default; the CLI and skills are
+small, and the skills are what make the agent reach for Playwright.
+Decide per project where the agent drives a browser, and document it in that
+project's instructions:
+
+- **In the project's container**: install the CLI and browsers there and have the
+  agent run the commands in it, as the project's execution environment prescribes.
+  The host needs only the skill files.
+- **On the host**: only on machines where the agent should browse ad hoc outside a
+  project's container (exploratory checks, screenshots, debugging a UI it just
+  changed), run `playwright-cli install-browser chromium`, adding `--with-deps`
+  on Linux for the system libraries.
+- **Attach to an existing browser**: `playwright-cli attach --endpoint=<url>` or
+  `--cdp=<url>` connects to a browser that is already running. Reaching one in a
+  container needs a published port, so avoid it unless the project accepts that.
+
+### 4. MCP servers
+
+The profile's `mcp.servers` entry configures these:
+
+| Server | Needs | Notes |
+| --- | --- | --- |
+| `context7` | Node.js (`npx`) | Current library documentation. |
+| `maestro` | [Maestro CLI](https://docs.maestro.dev/maestro-cli/how-to-install-maestro-cli) on `PATH` | Mobile and web UI test authoring and execution. The server is bundled in the CLI (`maestro mcp`); upgrading the CLI upgrades it. Cloud tools need `maestro login` or `MAESTRO_CLOUD_API_KEY`. |
+| `next-devtools` | Node.js 20.19+, Next.js 16+ dev server running | Runtime errors, routes, and logs from `/_next/mcp`. Pinned version; telemetry disabled with `NEXT_TELEMETRY_DISABLED=1`. |
+
+Install the Maestro CLI before starting OpenCode; without it that one server
+fails to start. Run `/reload` after changing the profile.
+
 ## Background Service
 
 Run OpenCode as the background service. Configure it once per machine; the
