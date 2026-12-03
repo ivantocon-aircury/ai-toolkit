@@ -1,7 +1,6 @@
 ---
 description: Independent second-opinion code reviewer on a different model family. Use after any non-trivial change (several files, public APIs, schemas, migrations, permissions, security, concurrency, or judgment calls) and before reporting it complete. Pass the task goal, worktree, and base ref. Never edits files.
 mode: subagent
-model: openai/gpt-6.1-terra#high
 permissions:
   - { action: task_worktree, resource: "*", effect: deny }
   - { action: edit, resource: "*", effect: deny }

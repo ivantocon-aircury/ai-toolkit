@@ -1,7 +1,6 @@
 ---
 description: Read-only investigator. Use when a question requires reading across an unfamiliar subsystem, tracing a flow through many files, explaining why code exists from Git history, or checking current external documentation. Returns evidence with file paths and line numbers. Never edits files.
 mode: subagent
-model: openai/gpt-6-luna#medium
 permissions:
   - { action: task_worktree, resource: "*", effect: deny }
   - { action: edit, resource: "*", effect: deny }
