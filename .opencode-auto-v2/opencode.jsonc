@@ -6,14 +6,29 @@
   "formatter": true,
   // Built-in language servers report diagnostics to agents after each edit.
   "lsp": true,
-  // Build's default model is chosen per machine through the background
-  // service environment, so one profile serves machines with different providers:
-  //   opencode service set env OPENCODE_MODEL claude-agent/opus    # Claude available
-  //   opencode service set env OPENCODE_MODEL openai/gpt-6.1-sol   # no Claude
+  // Four models are chosen per machine through the background service
+  // environment, so one profile serves machines with different providers:
+  //   OPENCODE_PLAN_MODEL     Plan agent: strongest model, used to plan.
+  //   OPENCODE_DEFAULT_MODEL  Build and normal tasks.
+  //   OPENCODE_FAST_MODEL     Routine subagents (executor, researcher).
+  //   OPENCODE_REVIEW_MODEL   Reviewer: strong, and different from Build
+  //                           (ideally another model family) for independence.
+  //   opencode service set env OPENCODE_PLAN_MODEL openai/gpt-6.1-sol
+  //   opencode service set env OPENCODE_DEFAULT_MODEL openai/gpt-6.1-terra
+  //   opencode service set env OPENCODE_FAST_MODEL openai/gpt-6-luna-fast#low
+  //   opencode service set env OPENCODE_REVIEW_MODEL openai/gpt-6.1-sol#high
   // An unset variable becomes an empty string, and OpenCode then falls back to
-  // the newest available supported model. The root default keeps no `#variant`,
-  // so the model's default reasoning effort applies. Subagents pin their own GPT models.
-  "model": "{env:OPENCODE_MODEL}",
+  // the newest available supported model (default) or the session/parent model
+  // (agents). The root default keeps no `#variant`, so the model's default
+  // reasoning effort applies; agent values may carry one. A model already
+  // selected for a session may take precedence over an agent's model.
+  "model": "{env:OPENCODE_DEFAULT_MODEL}",
+  "agents": {
+    "plan": { "model": "{env:OPENCODE_PLAN_MODEL}" },
+    "executor": { "model": "{env:OPENCODE_FAST_MODEL}" },
+    "researcher": { "model": "{env:OPENCODE_FAST_MODEL}" },
+    "reviewer": { "model": "{env:OPENCODE_REVIEW_MODEL}" }
+  },
   // Build owns a task from implementation through verification.
   "default_agent": "build",
   // The native task_worktree adapter appends the canonical project name.

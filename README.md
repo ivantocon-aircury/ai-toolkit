@@ -24,9 +24,11 @@ natively. See [Installation](#installation). This repository intentionally does
 not ship an installation script.
 
 - `.opencode-auto-v2` is intended for isolated development environments. It
-  reads Build's default model from `OPENCODE_MODEL` (see
-  [Per-machine default model](#per-machine-default-model)) with default
-  reasoning effort, keeps GPT models on the subagents, and uses the native
+  reads the planner's model from `OPENCODE_PLAN_MODEL`, Build's default model
+  from `OPENCODE_DEFAULT_MODEL`, the model of routine subagents from
+  `OPENCODE_FAST_MODEL`, and the reviewer's model from
+  `OPENCODE_REVIEW_MODEL` (see [Per-machine models](#per-machine-models)), and
+  uses the native
   worktree adapter described below. It allows normal repository edits, commands,
   delegation, verification, and task worktrees under `~/work/worktrees`. It denies
   common destructive command forms and native access to credential directories,
@@ -185,8 +187,12 @@ do not overwrite or delete it when installing or syncing the profile.
 opencode service set hostname 127.0.0.1   # or: opencode service set hostname 0.0.0.0
 opencode service set port 4096
 
-# Build's default model (see below)
-opencode service set env OPENCODE_MODEL claude-agent/opus
+# Plan, default, fast, and review models: pick the GPT or Claude set
+# from "Per-machine models" below.
+opencode service set env OPENCODE_PLAN_MODEL <provider/model>
+opencode service set env OPENCODE_DEFAULT_MODEL <provider/model>
+opencode service set env OPENCODE_FAST_MODEL <provider/model>
+opencode service set env OPENCODE_REVIEW_MODEL <provider/model>
 
 # Temporary files (see below)
 opencode service set env CLAUDE_CODE_TMPDIR /tmp/opencode
@@ -210,22 +216,53 @@ after any change. `opencode service status` shows whether it is running.
 Use `0.0.0.0` only on a trusted network or behind a firewall: it exposes the
 server, including its shell and file access, to every host that can reach the port.
 
-### Per-machine default model
+### Per-machine models
 
-The profile sets `"model": "{env:OPENCODE_MODEL}"`, so the same files work on
-machines with different providers:
+The profile reads four models from the service environment, so the same files
+work on machines with different providers. Plan with the strongest model, then
+build with a cheaper one:
+
+| Variable | Used by |
+| --- | --- |
+| `OPENCODE_PLAN_MODEL` | `plan` agent: the strongest model, used to plan (`agents.plan.model`). |
+| `OPENCODE_DEFAULT_MODEL` | Build and normal tasks (root `model`). |
+| `OPENCODE_FAST_MODEL` | Routine subagents: `executor` and `researcher` (`agents.<id>.model`). |
+| `OPENCODE_REVIEW_MODEL` | `reviewer`: a strong model, different from Build. |
 
 ```sh
-# Machine with the Claude Code integration
-opencode service set env OPENCODE_MODEL claude-agent/opus
+# GPT (personal machine)
+opencode service set env OPENCODE_PLAN_MODEL openai/gpt-6.1-sol
+opencode service set env OPENCODE_DEFAULT_MODEL openai/gpt-6.1-terra
+opencode service set env OPENCODE_FAST_MODEL openai/gpt-6-luna-fast#low
+opencode service set env OPENCODE_REVIEW_MODEL openai/gpt-6.1-sol#high
 
-# Machine without Claude
-opencode service set env OPENCODE_MODEL openai/gpt-6.1-sol
+# Claude (work machine, via the Claude Code integration)
+opencode service set env OPENCODE_PLAN_MODEL claude-agent/opus
+opencode service set env OPENCODE_DEFAULT_MODEL claude-agent/sonnet
+opencode service set env OPENCODE_FAST_MODEL claude-agent/haiku
+opencode service set env OPENCODE_REVIEW_MODEL claude-agent/opus#high
 ```
 
-If the variable is unset, OpenCode falls back to the newest available supported
-model. The root default keeps no `#variant`, so the model's default reasoning
-effort applies. A model already selected for a session takes precedence.
+Run `opencode service start` afterwards. Each set uses a single provider, so
+the reviewer differs from Build by model and reasoning effort rather than by
+model family. To get a different family on a machine that has both providers,
+point `OPENCODE_REVIEW_MODEL` at the other provider's strongest model.
+
+Values use `provider/model` with an optional `#variant`. The root default
+should keep no `#variant`, so the model's default reasoning effort applies;
+agent models may carry one. If a variable is unset, OpenCode falls back to the
+newest available supported model (default) or the session's or parent's
+model (agents). If `OPENCODE_REVIEW_MODEL` is unset, the reviewer inherits
+Build's model and the review is no longer independent.
+
+A model already selected for a session (for example through `/models`) may take
+precedence over an agent's model: OpenCode stores the session's model separately
+and selecting a primary agent does not change it. If switching to `plan` keeps
+the build model, start a fresh session, or run planning through a command that
+sets `agent: plan` (a command's agent model overrides the session model).
+
+Upgrading from `OPENCODE_MODEL`: set `OPENCODE_DEFAULT_MODEL` to the same value;
+the old variable is no longer read. Set the new `OPENCODE_PLAN_MODEL` too.
 
 ### Claude Agent through the Aircury gateway
 
@@ -328,10 +365,11 @@ adding an orchestration layer for ordinary implementation work.
 
 | Agent | Model | Reasoning effort |
 | --- | --- | --- |
-| Build | `OPENCODE_MODEL`, e.g. Claude Opus 5.5 via Claude Code (`claude-agent/opus`) or GPT-6.1 Sol (`openai/gpt-6.1-sol`) | Model default |
-| Executor | GPT-6 Luna Fast | Low |
-| Researcher | GPT-6 Luna | Medium |
-| Reviewer | GPT-6.1 Terra | High |
+| Plan | `OPENCODE_PLAN_MODEL`, e.g. Claude Opus 5.5 via Claude Code (`claude-agent/opus`) or GPT-6.1 Sol (`openai/gpt-6.1-sol`) | From the variant in the value, else model default |
+| Build | `OPENCODE_DEFAULT_MODEL`, e.g. Claude Sonnet 5.5 via Claude Code (`claude-agent/sonnet`) or GPT-6.1 Terra (`openai/gpt-6.1-terra`) | Model default |
+| Executor | `OPENCODE_FAST_MODEL`, e.g. GPT-6 Luna Fast | From the variant in the value, else model default |
+| Researcher | `OPENCODE_FAST_MODEL`, e.g. GPT-6 Luna Fast | From the variant in the value, else model default |
+| Reviewer | `OPENCODE_REVIEW_MODEL`, e.g. GPT-6.1 Sol | From the variant in the value, e.g. High |
 
 These are the profile's configured choices, not an automatic complexity router.
 Use `/models` to select an available session model and the session controls to
