@@ -24,8 +24,8 @@ natively. See [Installation](#installation). This repository intentionally does
 not ship an installation script.
 
 - `.opencode-auto-v2` is intended for isolated development environments. It
-  reads the planner's model from `OPENCODE_PLAN_MODEL`, Build's default model
-  from `OPENCODE_DEFAULT_MODEL`, the model of routine subagents from
+  reads the planner's model from `OPENCODE_PLAN_MODEL`, the model of Build and
+  the researcher from `OPENCODE_DEFAULT_MODEL`, the executor's model from
   `OPENCODE_FAST_MODEL`, and the reviewer's model from
   `OPENCODE_REVIEW_MODEL` (see [Per-machine models](#per-machine-models)), and
   uses the native
@@ -225,9 +225,9 @@ build with a cheaper one:
 | Variable | Used by |
 | --- | --- |
 | `OPENCODE_PLAN_MODEL` | `plan` agent: the strongest model, used to plan (`agents.plan.model`). |
-| `OPENCODE_DEFAULT_MODEL` | Build and normal tasks (root `model`). |
-| `OPENCODE_FAST_MODEL` | Routine subagents: `executor` and `researcher` (`agents.<id>.model`). |
-| `OPENCODE_REVIEW_MODEL` | `reviewer`: a strong model, different from Build. |
+| `OPENCODE_DEFAULT_MODEL` | Build and normal tasks (root `model`), and the `researcher`. |
+| `OPENCODE_FAST_MODEL` | The `executor` command runner (`agents.executor.model`). |
+| `OPENCODE_REVIEW_MODEL` | The `reviewer` (`agents.reviewer.model`). |
 
 ```sh
 # GPT (personal machine)
@@ -243,17 +243,14 @@ opencode service set env OPENCODE_FAST_MODEL claude-agent/haiku
 opencode service set env OPENCODE_REVIEW_MODEL claude-agent/opus#high
 ```
 
-Run `opencode service start` afterwards. Each set uses a single provider, so
-the reviewer differs from Build by model and reasoning effort rather than by
-model family. To get a different family on a machine that has both providers,
-point `OPENCODE_REVIEW_MODEL` at the other provider's strongest model.
+Run `opencode service start` afterwards.
 
 Values use `provider/model` with an optional `#variant`. The root default
 should keep no `#variant`, so the model's default reasoning effort applies;
-agent models may carry one. If a variable is unset, OpenCode falls back to the
-newest available supported model (default) or the session's or parent's
-model (agents). If `OPENCODE_REVIEW_MODEL` is unset, the reviewer inherits
-Build's model and the review is no longer independent.
+agent models may carry one. The researcher reads `OPENCODE_DEFAULT_MODEL`
+through `agents.researcher.model`, which keeps no variant either. If a variable
+is unset, OpenCode falls back to the newest available supported model (default)
+or the session's or parent's model (agents).
 
 A model already selected for a session (for example through `/models`) may take
 precedence over an agent's model: OpenCode stores the session's model separately
@@ -358,17 +355,28 @@ results to Build, and default to one active child at a time. Build implements
 directly and delegates on concrete triggers defined in
 `instructions/subagent-delegation.md`: a `reviewer` pass after non-trivial
 changes, `researcher` for cross-cutting investigation, and `executor` for slow
-or noisy commands. Because the subagents run on a different model family than
-Build, the review gives a real second opinion rather than self-review.
-The profile keeps different model and reasoning-effort choices on those specialists, rather than
-adding an orchestration layer for ordinary implementation work.
+or noisy commands. Each specialist runs on the model its environment variable
+selects, with fresh context, rather than adding an orchestration layer for
+ordinary implementation work.
+
+Subagents also have guardrails beyond their prompts:
+
+- A `steps` cap stops a background child from looping indefinitely: 40 for the
+  executor, 60 for the researcher and reviewer.
+- The executor asks before `git commit` and `git push`, so a delegated command
+  cannot publish work without approval.
+- The researcher and reviewer get read-only Git commands only. Pipes and
+  redirects are denied even inside quoted arguments, so their prompts direct
+  them to Git's `%xNN` format escapes instead.
+- The reviewer cannot run tests or linters; it lists the checks Build should
+  run to confirm each suspected defect.
 
 | Agent | Model | Reasoning effort |
 | --- | --- | --- |
 | Plan | `OPENCODE_PLAN_MODEL`, e.g. Claude Opus 5.5 via Claude Code (`claude-agent/opus`) or GPT-6.1 Sol (`openai/gpt-6.1-sol`) | From the variant in the value, else model default |
 | Build | `OPENCODE_DEFAULT_MODEL`, e.g. Claude Sonnet 5.5 via Claude Code (`claude-agent/sonnet`) or GPT-6.1 Terra (`openai/gpt-6.1-terra`) | Model default |
 | Executor | `OPENCODE_FAST_MODEL`, e.g. GPT-6 Luna Fast | From the variant in the value, else model default |
-| Researcher | `OPENCODE_FAST_MODEL`, e.g. GPT-6 Luna Fast | From the variant in the value, else model default |
+| Researcher | `OPENCODE_DEFAULT_MODEL`, same as Build | Model default |
 | Reviewer | `OPENCODE_REVIEW_MODEL`, e.g. GPT-6.1 Sol | From the variant in the value, e.g. High |
 
 These are the profile's configured choices, not an automatic complexity router.

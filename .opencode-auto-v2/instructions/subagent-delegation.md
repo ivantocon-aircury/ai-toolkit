@@ -34,10 +34,10 @@ directly. Delegate in these concrete situations:
 - `reviewer`: after a non-trivial change and before reporting it complete. A
   change is non-trivial when it touches several files, alters behavior others
   depend on (public APIs, schemas, migrations, permissions, security, auth,
-  concurrency, data handling), or when you had to make judgment calls. Subagents
-  run on a different model family than Build, so the review catches blind spots
-  that self-review misses. Skip it for typo fixes, documentation-only wording,
-  or mechanical renames.
+  concurrency, data handling), or when you had to make judgment calls. Its fresh
+  context catches blind spots that self-review misses. Skip it for typo fixes,
+  documentation-only wording, or mechanical renames. The reviewer cannot run
+  checks: run the verification it lists before acting on a finding.
 - `researcher`: when answering a question needs reading across an unfamiliar
   subsystem, tracing a flow through many files, checking Git history for why
   code exists, or consulting current external documentation. Launch it in the
