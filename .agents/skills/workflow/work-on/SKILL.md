@@ -1,13 +1,15 @@
 ---
 name: work-on
-description: Use when the user explicitly asks to work on a Kanban card or issue. Select the card, rename the active OpenCode session, follow the project's workflow, and, with user approval for every board action, push, and pull request, hand off the completed work.
+description: Use when the user explicitly asks to work on a Kanban card or issue. Select the card, rename the active OpenCode session, follow the project's workflow, and, with user approval for board actions and one combined approval for the commit, push, pull request, and review move, hand off the completed work.
 ---
 
 # Work On Card
 
 An explicit `@work-on` invocation requests work on one card. It does not
-authorize board writes, pushes, or pull requests: each of those needs the
-user's approval at the moment it is about to happen.
+authorize board writes, commits, pushes, or pull requests: each of those needs
+the user's approval at the moment it is about to happen. Board writes are
+approved individually, except that the final handoff (commit, push, pull
+request, and review move) is approved once as a single bundle.
 
 ## Approval Rule
 
@@ -17,7 +19,8 @@ and changing labels, assignees, fields, checklists, or the description.
 Ask with the native question tool (see `ask-question`), stating the exact
 action, for example "Move `APP-42` from `Backlog` to `In Progress`?" or the
 full comment text. Approval covers only the action shown. Ask again for later
-actions. If the user declines, don't perform the action and continue the
+actions, except for the combined handoff approval described in "Hand Off
+Completed Work". If the user declines, don't perform the action and continue the
 remaining work unless they say otherwise. Never claim a declined or
 unperformed action happened.
 
@@ -74,22 +77,39 @@ the card asks, following the project's instructions and established workflows.
 
 ## Hand Off Completed Work
 
-When the card's work is complete and ready for review under the project's
-workflow, summarize the changes and verification, then ask the user to approve
-pushing the branch. After the push, ask separately to approve opening the pull
-request, showing its intended title and base. If a matching open PR already
-exists, confirm it instead of creating another. Use the card reference and the
-project's pull-request process. Where the project uses the toolkit's Git
-skills, follow `development-lifecycle` for publication and
-`create-pull-request` for the PR; don't bypass their authorization or
-verification requirements. If the user declines either step, stop there and
-report the current state.
+When the card's work is complete and verified under the project's workflow,
+summarize the changes and verification, then request a single handoff approval
+with the native question tool. The question must list every step it covers, in
+order, with the specifics the user needs to judge them:
 
-Once the PR is confirmed, propose moving the card to the project's post-PR
-column (for example, `In Review`) and move it only after approval. Report the
-PR URL and confirmed card status. Don't advance the card to a status that
-implies merge or release unless that milestone has actually happened. If the
-PR is blocked or fails, report why and don't propose the post-PR move. If the
+1. Commit the changes: the intended commit message and the files included.
+2. Push the branch: branch name and remote.
+3. Open the pull request: intended title and base branch. If a matching open PR
+   already exists, say so and confirm it instead of creating another.
+4. Move the card to the project's post-PR column (for example, `In Review`),
+   naming the current and target columns.
+
+Only include steps that apply: skip the commit if the work is already
+committed, skip the push if the branch is already published, and omit the PR
+and the move for cards that need no repository changes. Don't bundle anything
+unrelated to this handoff, such as comments, label changes, merging, or
+releasing.
+
+Approval covers exactly the steps listed, executed in order. Use the card
+reference and the project's pull-request process. Where the project uses the
+toolkit's Git skills, follow `development-lifecycle`, `commit-changes`,
+`push-branch`, and `create-pull-request` for execution; their verification
+requirements still apply, but their per-step confirmation is satisfied by this
+approval. Stop and report instead of continuing if a step fails, if the state
+changes from what was shown (for example, extra files appear, the target base
+differs, or a conflicting PR exists), or if the commit would need a different
+message or scope. Never force-push under this approval. If the PR is blocked or
+fails, don't perform the card move.
+
+If the user declines, or approves only some steps, perform only the approved
+ones and report the current state. Don't advance the card to a status that
+implies merge or release unless that milestone has actually happened. Verify
+the card move result, report the PR URL and the confirmed card status. If the
 card doesn't require repository changes, don't create an empty PR; follow the
 project's completion flow for that kind of card, still asking before any
 board action.
