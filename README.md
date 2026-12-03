@@ -60,6 +60,9 @@ opencode service set env OPENCODE_MODEL claude-agent/opus
 # Temporary files (see below)
 opencode service set env CLAUDE_CODE_TMPDIR /tmp/opencode
 
+# Anthropic gateway token (see below)
+opencode service set env AIRCURY_ANTHROPIC_GATEWAY_TOKEN <token>
+
 # Start the service
 opencode service start
 ```
@@ -85,6 +88,24 @@ opencode service set env OPENCODE_MODEL openai/gpt-6.1-sol
 If the variable is unset, OpenCode falls back to the newest available supported
 model. The root default keeps no `#variant`, so the model's default reasoning
 effort applies. A model already selected for a session takes precedence.
+
+### Anthropic gateway
+
+The profile routes the `anthropic` provider through the Aircury gateway
+(`https://proxy.gate.aircury.net`) and reads its token from
+`AIRCURY_ANTHROPIC_GATEWAY_TOKEN`, so the secret never lives in the repository.
+Set it once per machine on the service, replacing `<token>` with your gateway token:
+
+```sh
+opencode service set env AIRCURY_ANTHROPIC_GATEWAY_TOKEN <token>
+opencode service start
+```
+
+An unset variable becomes an empty string, so Anthropic requests fail
+authentication until the token is set. The token is stored in
+`~/.config/opencode/service.json`; do not commit or share that file. Select an
+Anthropic model in `/models` (for example `anthropic/...`); the `claude-agent`
+provider does not use the gateway.
 
 ### Temporary files
 
