@@ -112,6 +112,12 @@
       "maestro": {
         "type": "local",
         "command": ["maestro", "mcp"]
+      },
+      // Connects to a running Next.js 16+ dev server; usage telemetry is disabled.
+      "next-devtools": {
+        "type": "local",
+        "command": ["npx", "-y", "next-devtools-mcp@0.4.2"],
+        "environment": { "NEXT_TELEMETRY_DISABLED": "1" }
       }
     }
   }
