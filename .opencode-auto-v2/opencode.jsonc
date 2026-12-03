@@ -107,6 +107,11 @@
       "context7": {
         "type": "local",
         "command": ["npx", "-y", "@upstash/context7-mcp@4.0.3"]
+      },
+      // Bundled in the Maestro CLI, which must be installed and on PATH.
+      "maestro": {
+        "type": "local",
+        "command": ["maestro", "mcp"]
       }
     }
   }
