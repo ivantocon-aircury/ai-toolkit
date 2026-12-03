@@ -363,9 +363,13 @@ Subagents also have guardrails beyond their prompts:
 
 - A `steps` cap stops a background child from looping indefinitely: 40 for the
   executor, 60 for the researcher and reviewer.
-- The executor asks before `git commit` and `git push`, so a delegated command
-  cannot publish work without approval.
-- The researcher and reviewer get read-only Git commands only. Pipes and
+- The executor asks before `git commit` and `git push`, including forms with
+  Git global options such as `-C`, `-c`, or `--no-pager`. Git aliases, wrapper
+  scripts, or `sh -c` can still bypass glob rules, so treat this as a guardrail,
+  not a security boundary.
+- The researcher and reviewer get an allowlist of read-only Git commands. Git
+  options that write files (`--output`) or run configured programs
+  (`--ext-diff`) are denied, including abbreviated spellings. Pipes and
   redirects are denied even inside quoted arguments, so their prompts direct
   them to Git's `%xNN` format escapes instead.
 - The reviewer cannot run tests or linters; it lists the checks Build should
