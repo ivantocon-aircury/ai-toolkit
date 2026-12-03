@@ -191,6 +191,10 @@ opencode service set env OPENCODE_MODEL claude-agent/opus
 # Temporary files (see below)
 opencode service set env CLAUDE_CODE_TMPDIR /tmp/opencode
 
+# Optional: route Claude Agent through the Aircury gateway (see below)
+opencode service set env ANTHROPIC_BASE_URL https://proxy.gate.aircury.net
+opencode service set env ANTHROPIC_AUTH_TOKEN <token>
+
 # Context7 API key (see "MCP servers" above)
 opencode service set env CONTEXT7_API_KEY <key>
 
@@ -222,6 +226,39 @@ opencode service set env OPENCODE_MODEL openai/gpt-6.1-sol
 If the variable is unset, OpenCode falls back to the newest available supported
 model. The root default keeps no `#variant`, so the model's default reasoning
 effort applies. A model already selected for a session takes precedence.
+
+### Claude Agent through the Aircury gateway
+
+The `claude-agent` provider runs Claude Code from the OpenCode service, so it
+reads Claude Code's connection variables from the service environment, not from
+your shell profile. Set them on the service to send Claude Agent through the
+Aircury gateway, replacing `<token>` with your gateway token:
+
+```sh
+opencode service set env ANTHROPIC_BASE_URL https://proxy.gate.aircury.net
+opencode service set env ANTHROPIC_AUTH_TOKEN <token>
+opencode service start
+```
+
+- Leave `/v1` off the URL: Claude Code appends `/v1/messages` itself. The
+  gateway only serves `/v1/messages`.
+- With these variables set, Claude Agent uses the gateway instead of your
+  Claude subscription login, and OpenCode shows no cost for a custom base URL.
+  Unset them to return to the subscription:
+
+  ```sh
+  opencode service unset env ANTHROPIC_BASE_URL
+  opencode service unset env ANTHROPIC_AUTH_TOKEN
+  opencode service start
+  ```
+
+- Exporting the variables in `~/.zshrc` only affects new shells. It does not
+  change a service that is already running, so use `service set env`.
+- The token is stored in `~/.config/opencode/service.json`; do not commit or
+  share that file.
+- To limit the gateway to one model instead, set `settings.baseURL` and
+  `settings.authToken` on that model under `providers.claude-agent.models` in
+  `opencode.jsonc`; model settings override the provider's.
 
 ### Temporary files
 
