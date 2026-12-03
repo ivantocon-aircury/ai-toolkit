@@ -420,9 +420,14 @@ Use the active project's configured tracker integration and board conventions.
   a card created earlier in the session, otherwise the top card in the
   "to work on" column (the one you name, the repository's documented column,
   or `Backlog`; if none exists, it lists the board's columns and asks).
-  Renames the active session to `<card ref> - <card title>` and follows the
-  project's workflow. Every board action (moves, comments, field changes),
-  the push, and the pull request require your approval first.
+  Renames the active session to `<card ref> - <card title>`, works in a
+  dedicated worktree on a branch named with the card reference, and follows
+  the project's workflow. The repository's rules and processes always take
+  priority over the skill's defaults. For each card move it reads the board's
+  columns and proposes the next one, recommending the best fit. Every board
+  action (moves, comments, field changes) requires your approval first. When
+  the work is done, a single approval covers the commit, push, pull request,
+  and move to review, each listed with its details.
 
 ### Interaction
 

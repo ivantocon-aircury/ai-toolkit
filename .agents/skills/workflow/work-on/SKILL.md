@@ -11,6 +11,11 @@ the user's approval at the moment it is about to happen. Board writes are
 approved individually, except that the final handoff (commit, push, pull
 request, and review move) is approved once as a single bundle.
 
+The repository's rules and processes always take priority over this skill and
+the toolkit's defaults. That covers its instructions, documented workflows, and
+demonstrated conventions for branches, commits, pull requests, reviews, and the
+board. Use this skill's defaults only where the project defines nothing.
+
 ## Approval Rule
 
 Reading the board is allowed without asking. Every board write needs explicit
@@ -53,6 +58,8 @@ If tracker access is unavailable, only work from a supplied copy if the user
 provides the card's reference, title, and enough context to establish its
 project and scope. Note when you're working from a supplied copy rather than
 verified board state. Never infer the top card from a copy of a single card.
+Without tracker access or such a copy, stop and report what access or
+details are needed.
 
 ## Name The Active Session
 
@@ -67,13 +74,38 @@ interface only if the active session can be identified reliably. Report an
 unavailable or failed rename and give the exact intended title; don't select
 another session or claim the title changed.
 
+## Propose A Column
+
+Whenever this skill moves the card, fetch the board's columns in their
+displayed order and propose the next column for the card, recommending the
+one that makes most sense for the new state. Base the recommendation on the
+project's documented workflow, then on column names and the card's current
+column. Offer the recommendation first and list the board's other columns as
+alternatives, so the user can pick a different one. Don't move the card
+without approval, and don't guess when the columns can't be read.
+
 ## Start Work
 
-Before starting, propose moving the card to the next column in the board's
-workflow, normally the one used for active work (for example, `In Progress`).
-Use the documented workflow first, otherwise the next column after the card's
-current one in the board's order. Move it only after approval. Then do what
-the card asks, following the project's instructions and established workflows.
+Before starting, propose moving the card to the column for active work (for
+example, `In Progress`), as described in "Propose A Column". Move it only
+after approval.
+
+Before editing any repository files, set up isolation with `worktree-workflow`
+and `create-worktree`, unless the project defines its own branching process.
+Reuse an existing worktree or branch that already belongs to this card. Name a
+new branch with the card reference, as described in "Card Reference". Then do
+what the card asks, following the project's instructions and established
+workflows.
+
+## Card Reference
+
+The card reference is the supplied work reference for this task. Include it in
+the branch name, the commit messages, and the pull-request title, placed the
+way the repository's instructions and recent history show. If the repository
+has no convention, use `feature/APP-42_short-description` (or the matching
+`fix/` or `refactor/` prefix) for the branch and `[APP-42] Description` for
+commit and pull-request titles. Use the card's actual reference and never
+invent one.
 
 ## Hand Off Completed Work
 
@@ -86,8 +118,10 @@ order, with the specifics the user needs to judge them:
 2. Push the branch: branch name and remote.
 3. Open the pull request: intended title and base branch. If a matching open PR
    already exists, say so and confirm it instead of creating another.
-4. Move the card to the project's post-PR column (for example, `In Review`),
-   naming the current and target columns.
+4. Move the card to the next column, as described in "Propose A Column",
+   recommending the one for work awaiting review (for example, `In Review`).
+   Name the current column and the recommended target, and let the user choose
+   another column instead.
 
 Only include steps that apply: skip the commit if the work is already
 committed, skip the push if the branch is already published, and omit the PR
@@ -95,12 +129,14 @@ and the move for cards that need no repository changes. Don't bundle anything
 unrelated to this handoff, such as comments, label changes, merging, or
 releasing.
 
-Approval covers exactly the steps listed, executed in order. Use the card
-reference and the project's pull-request process. Where the project uses the
-toolkit's Git skills, follow `development-lifecycle`, `commit-changes`,
-`push-branch`, and `create-pull-request` for execution; their verification
-requirements still apply, but their per-step confirmation is satisfied by this
-approval. Stop and report instead of continuing if a step fails, if the state
+Approval covers exactly the steps listed, executed in order. Follow the
+repository's own commit, push, and pull-request rules and processes first,
+including templates, checks, and required reviewers. Use the toolkit's
+`development-lifecycle`, `commit-changes`, `push-branch`, and
+`create-pull-request` skills for anything the project doesn't define. Their
+verification requirements still apply, but this approval replaces their
+per-step confirmation. Use the card reference as described in "Card
+Reference". Stop and report instead of continuing if a step fails, if the state
 changes from what was shown (for example, extra files appear, the target base
 differs, or a conflicting PR exists), or if the commit would need a different
 message or scope. Never force-push under this approval. If the PR is blocked or
@@ -116,5 +152,5 @@ board action.
 
 For every move, verify the result. If the card is already in the right column,
 leave it there. Don't move it backward on resume unless the project expects
-that transition. If no appropriate column can be determined or the move can't
-be verified, report the blocker rather than claiming the card moved.
+that transition. If the board's columns can't be read or the move can't be
+verified, report the blocker rather than claiming the card moved.
