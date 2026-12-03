@@ -9,10 +9,9 @@
   // Four models are chosen per machine through the background service
   // environment, so one profile serves machines with different providers:
   //   OPENCODE_PLAN_MODEL     Plan agent: strongest model, used to plan.
-  //   OPENCODE_DEFAULT_MODEL  Build and normal tasks.
-  //   OPENCODE_FAST_MODEL     Routine subagents (executor, researcher).
-  //   OPENCODE_REVIEW_MODEL   Reviewer: strong, and different from Build
-  //                           (ideally another model family) for independence.
+  //   OPENCODE_DEFAULT_MODEL  Build, normal tasks, and the researcher.
+  //   OPENCODE_FAST_MODEL     Command runner (executor).
+  //   OPENCODE_REVIEW_MODEL   Reviewer.
   //   opencode service set env OPENCODE_PLAN_MODEL openai/gpt-6.1-sol
   //   opencode service set env OPENCODE_DEFAULT_MODEL openai/gpt-6.1-terra
   //   opencode service set env OPENCODE_FAST_MODEL openai/gpt-6-luna-fast#low
@@ -26,7 +25,8 @@
   "agents": {
     "plan": { "model": "{env:OPENCODE_PLAN_MODEL}" },
     "executor": { "model": "{env:OPENCODE_FAST_MODEL}" },
-    "researcher": { "model": "{env:OPENCODE_FAST_MODEL}" },
+    // Research findings feed Build's decisions, so it gets Build's model.
+    "researcher": { "model": "{env:OPENCODE_DEFAULT_MODEL}" },
     "reviewer": { "model": "{env:OPENCODE_REVIEW_MODEL}" }
   },
   // Build owns a task from implementation through verification.
