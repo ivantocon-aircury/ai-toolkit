@@ -25,6 +25,11 @@ Do not assume commands, package managers, containers, frameworks, or test tools.
 Discover them from project instructions and configuration. Prefer native OpenCode
 tools for reading, searching, editing, delegation, questions, and task tracking.
 
+Write temporary files, such as pull-request bodies, scratch scripts, and command
+output, under `/tmp/opencode` (for example `/tmp/opencode/pr-body.md`), never
+directly under `/tmp` or another system temporary directory. That directory is
+pre-approved for external access; other temporary paths require user approval.
+
 When an approach or check fails, use the diagnostic to change the approach;
 do not repeat an unchanged failing action. Stop retries when further attempts
 would not add evidence, report the blocker, and continue independent work.

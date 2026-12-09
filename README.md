@@ -236,6 +236,12 @@ directory as an external directory, so files there don't trigger permission prom
   root with `opencode service set env CLAUDE_CODE_TMPDIR /tmp/opencode`; it then
   uses `/tmp/opencode/claude-<uid>/`. Claude Code ignores this variable in
   project settings, so set it on the service.
+- Files an agent creates itself, such as a pull-request body passed to
+  `gh pr create --body-file`, use whatever path the model chooses.
+  `CLAUDE_CODE_TMPDIR` does not affect them, and the `claude-agent` provider
+  replaces OpenCode's system prompt, so Claude models don't see OpenCode's
+  hint about `/tmp/opencode`. The `instructions/development.md` rule tells
+  every model to write such files under `/tmp/opencode`.
 
 Other paths in `/tmp` still require approval.
 
