@@ -50,3 +50,13 @@ literal-command trigger check.
 
 Never commit, push, create a pull request, or remove a worktree unless the user
 explicitly requests that Git lifecycle endpoint.
+
+When a task centers on one Kanban card or issue, whether or not a skill is
+active (for example "review ABC-123 and investigate"), name the current session
+`<card ref> - <card title>`, using the card's actual reference and title as read
+from the tracker, for example `APP-42 - Keep filters when returning to search`.
+Rename it once the card is confirmed, via
+`tools.opencode.session.rename({ title })` in Code Mode with no `sessionID` so
+it targets the current session, and check the returned title. If the card cannot
+be read, do not guess a title. If the rename is unavailable or fails, say so and
+give the intended title. Rename again only if the task moves to a different card.

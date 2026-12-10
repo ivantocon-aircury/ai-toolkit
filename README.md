@@ -370,7 +370,9 @@ subagent delegation, and the agent's progress commentary visible individually.
 
 - `instructions/language.md` selects the default user-facing language.
 - `instructions/development.md` defines precedence, focused implementation,
-  autonomous completion, native-tool preference, and verification principles.
+  autonomous completion, native-tool preference, verification principles, and
+  naming the session `<card ref> - <card title>` whenever a task centers on a
+  card, even without the `work-on` skill.
 - `instructions/subagent-delegation.md` defines when to use the small subagent
   set without moving implementation decisions away from the main agent.
 
