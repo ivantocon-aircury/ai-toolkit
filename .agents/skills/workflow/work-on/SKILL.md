@@ -99,6 +99,50 @@ new branch with the card reference, as described in "Card Reference". Then do
 what the card asks, following the project's instructions and established
 workflows.
 
+## Drive The Selected Workflow
+
+Own the card through implementation and verification, not just workflow
+selection or an intermediate deliverable. Follow the project's routing protocol
+and ask for its workflow choice when required. Recommending a mode does not
+select it for the user.
+
+Once selected, execute the mode's required phases and skills in order. A
+phase or child skill finishing returns control to `work-on`; a suggested "next
+step" is a transition to perform, not a reason to end the session or ask the
+user to invoke the next skill. Briefly announce the transition and continue
+until the card is complete or a genuine gate or blocker requires a pause.
+Do not treat a specification, plan, task list, analysis, or a partially
+implemented phase as completed card work.
+
+Discover the actual sequence and gates from the project rather than assuming
+every project uses the same modes. For example, where a project requires
+Spec Kit, run its specified sequence through implementation and convergence;
+work any convergence tasks and reassess as the project's rules require, subject
+to its iteration limits. Do not skip required phases or claim convergence when
+the project's rules have not established it.
+
+Respect explicit pauses and approvals in the selected mode and its skills:
+for example, if the project requires the user to see and approve a plan before
+building, stop for that approval. Ask about material ambiguities, required
+quality-gate decisions, and unsafe or blocked work; do not ask for permission
+merely because a phase ended. Fix issues and continue where the governing
+workflow permits; where it requires a stop, report the blocker and the next
+action instead of bypassing it. Board and publication approvals remain
+separate under "Approval Rule" and "Hand Off Completed Work".
+
+On an answer or resumption, retain or reconstruct the selected mode, change
+location, completed phases, outstanding findings, and next action. Inspect the
+actual worktree and workflow artifacts before continuing from the first
+unfinished required step; do not restart completed work or assume a previous
+claim is still valid. If interrupted or blocked, give a concise checkpoint with
+that state and what is needed to continue.
+
+Before handoff, check the whole card against its acceptance criteria and the
+project's definition of done, including all required application layers,
+tests, specifications, checks, and any required convergence. Task checkboxes
+alone are not proof of completion. Report incomplete work or verification gaps
+and do not present the card as complete when a required gate is unmet.
+
 ## Card Reference
 
 The card reference is the supplied work reference for this task. Include it in
