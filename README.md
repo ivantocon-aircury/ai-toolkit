@@ -143,6 +143,36 @@ The profile's `mcp.servers` entry configures these:
 Install the Maestro CLI before starting OpenCode; without it that one server
 fails to start. Run `/reload` after changing the profile.
 
+#### Maestro CLI
+
+The CLI needs Java 17 or higher, with `JAVA_HOME` pointing to it; check with
+`java -version`. Install it with the
+[official installer](https://docs.maestro.dev/maestro-cli/how-to-install-maestro-cli)
+on Linux or macOS:
+
+```sh
+curl -fsSL "https://get.maestro.mobile.dev" | bash
+```
+
+On macOS, Homebrew works too:
+
+```sh
+brew tap mobile-dev-inc/tap
+brew trust --formula mobile-dev-inc/tap/maestro
+brew install mobile-dev-inc/tap/maestro
+```
+
+The installer places the CLI in `~/.maestro/bin`. If `maestro` is not found in a
+new shell, add it to `PATH` in `~/.zshrc` (or `~/.bashrc`):
+
+```sh
+export PATH="$PATH:$HOME/.maestro/bin"
+```
+
+Verify the installation with `maestro --help`, then start OpenCode again so it
+spawns `maestro mcp`. On machines that don't need Maestro, skip the
+installation; only that server fails to start.
+
 #### Context7 API key
 
 Create a free key at [context7.com/dashboard](https://context7.com/dashboard)
