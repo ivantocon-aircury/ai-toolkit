@@ -66,6 +66,8 @@ details are needed.
 As soon as the target card is confirmed, rename the current OpenCode session
 to `<card ref> - <card title>` using the card's actual reference and title,
 for example `APP-42 - Keep filters when returning to search`.
+The global development instructions apply the same naming to any card-centered
+task, so this rename also holds when the card was resolved outside this skill.
 
 In Code Mode, prefer `tools.opencode.session.rename({ title })` with no
 `sessionID`, so it targets the current session. Check the returned title.
