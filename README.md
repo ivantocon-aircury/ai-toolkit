@@ -375,6 +375,9 @@ subagent delegation, and the agent's progress commentary visible individually.
   card, even without the `work-on` skill.
 - `instructions/subagent-delegation.md` defines when to use the small subagent
   set without moving implementation decisions away from the main agent.
+- `instructions/shareable-messages.md` delivers text meant to be posted
+  elsewhere (comments, PR descriptions, chat messages) as lightly formatted
+  Markdown inside a single code block for easy copying.
 
 ## Agents
 
