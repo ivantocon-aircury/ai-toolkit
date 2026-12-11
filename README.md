@@ -387,6 +387,10 @@ subagent delegation, and the agent's progress commentary visible individually.
   investigation.
 - `reviewer` independently reviews completed work for defects, regressions,
   missed requirements, security issues, convention drift, and missing tests.
+  Findings about the change under review come first; issues noticed in
+  untouched code are listed in a separate, lower-priority section and never
+  affect the verdict. Severity and confidence are shown as text badges such as
+  `[HIGH] [confidence: medium]`.
 
 Subagents are bounded specialists: they cannot delegate further, return their
 results to Build, and default to one active child at a time. Build implements

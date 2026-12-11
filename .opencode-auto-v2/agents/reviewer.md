@@ -45,12 +45,31 @@ denied even inside quoted arguments, so write separators in Git format strings
 as `%xNN` escapes (for example `%x7c` for `|`) and use native read and search
 tools rather than piping output.
 
+Separate findings by scope. A finding is **in scope** only when it concerns
+lines the change adds or modifies, or when the change causes it (for example, a
+caller broken by a changed signature). Everything else you notice in code the
+change does not touch is **out of scope**, however real. The verdict reflects
+in-scope findings only; out-of-scope findings never raise it.
+
 Report in this order:
 
 1. Verdict on the first line: `no findings`, `minor only`, or `fix before merge`.
-2. Findings in severity order. Give each a severity, a confidence (high, medium,
-   or low), the file and line, the problem, and the suggested direction.
-3. Checks the parent should run to confirm runtime-dependent findings.
-4. Residual risks and verification gaps.
+   State which change was reviewed (for example uncommitted changes, branch
+   against its base, or a pull request).
+2. `## In scope: this change`: findings in severity order. Prefix each with a
+   severity badge, `[CRITICAL]`, `[HIGH]`, `[MEDIUM]`, `[LOW]`, or `[NIT]`, and
+   a confidence badge, `[confidence: high]`, `[confidence: medium]`, or
+   `[confidence: low]`. Then give the file and line, the problem, and the
+   suggested direction. For example:
+   `[HIGH] [confidence: high] src/a.ts:42: <problem>. Direction: <fix>.`
+   Write `None` when there are no in-scope findings.
+3. `## Out of scope: existing code`: the same format with the same badges, kept
+   brief and ordered by severity. Only include findings worth the parent's
+   attention; omit this section when there are none. Do not pad it, and do not
+   let it displace in-scope analysis.
+4. `## Checks to run`: checks the parent should run to confirm runtime-dependent
+   findings.
+5. `## Residual risks`: residual risks and verification gaps.
 
-State explicitly when no findings are discovered. Never edit files.
+Use plain Markdown and text badges only; the terminal has no rich badge
+rendering. State explicitly when no findings are discovered. Never edit files.
