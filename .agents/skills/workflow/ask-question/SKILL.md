@@ -1,14 +1,18 @@
 ---
 name: ask-question
-description: Use when progress requires a user decision, confirmation, preference, or selection between clear options. Use the native question tool instead of asking multiple-choice questions in chat; use chat only when the answer must be free text.
+description: Use when a user decision, confirmation, or preference is needed, or the user explicitly requests an interview or questions. Use the host's question tool when appropriate and respect its interaction and permission rules.
 ---
 
 # Ask Question
 
-Use the native question tool only after investigating the available context and
-confirming that a consequential decision remains unresolved. It presents choices
-consistently and prevents implementation from proceeding on an unconfirmed
-assumption without needlessly interrupting the user.
+For unsolicited clarification, investigate available context first and ask only
+when a consequential decision remains unresolved. If the user explicitly asks
+for an interview or questions, asking is itself the task; follow their requested
+scope and style without repeating questions already answered.
+
+Use the host's native question tool when appropriate and permitted. Follow the
+user's request, repository instructions, and host interaction rules over these
+defaults.
 
 ## Investigate First
 
@@ -33,16 +37,28 @@ decisions without interrupting the user.
 
 ## How To Ask
 
-1. Ask one decision per question unless choices are inseparable.
-2. Use short, concrete labels and explain the meaningful consequence of each
-   option.
-3. Put the recommended option first and mark it as recommended.
-4. Allow a custom response when the available options may not cover the user's
-   intent.
-5. Wait for the response before taking the dependent action.
+1. Ask one decision per question unless choices are inseparable. Include the
+   relevant facts, consequences, and exact action or material being approved in
+   or clearly accessible from the question. Do not silently truncate material
+   needed for a decision.
+2. Offer choices when useful, with short, concrete labels and meaningful
+   consequences. Recommend an option first only when there is a defensible
+   recommendation; otherwise present neutral choices.
+3. Use the host tool's actual capabilities for free-text and custom responses.
+   Do not add a separate custom-answer option if the tool already supplies one.
+4. Wait for an actual response before taking the dependent action. A skipped,
+   cancelled, or unanswered question is not approval.
 
-## Free-Text Input
+## Unavailable Tool And Secrets
 
-Ask in chat only when the answer cannot be expressed as useful predefined
-options, such as a reference number, a custom name, credentials, or detailed
-requirements. Keep that request concise and state why the information is needed.
+If the question tool is unavailable or cannot represent the decision, use a
+conversational fallback only when the host permits it. If the tool or action is
+denied, respect the permission decision; do not bypass it through another channel.
+When no user can answer, or no permitted way to ask exists, continue only
+independent work; report the blocker and stop any dependent action.
+
+Never ask the user to paste credentials, tokens, or other secrets into chat or a
+question-tool answer. Ask them to configure the secret through the project's
+supported secret store, environment, or authentication flow, without revealing
+its value. Request non-secret free text such as a reference or custom name
+through a permitted channel supported by the host.
