@@ -544,6 +544,9 @@ Use the active project's configured tracker integration and board conventions.
 
 - `ask-question`: collects a decision or confirmation through the native
   structured question tool instead of guessing or using multiple-choice chat.
+- `skill-auditor`: audits individual skills or collections for correctness,
+  activation, safety, context efficiency, and benchmarkable improvements.
+  Audits are read-only by default.
 
 ### PHP And Symfony
 
