@@ -1,6 +1,6 @@
 ---
 name: create-card
-description: Use when the user explicitly asks to create a Kanban card or issue. Refine their input with project context and the board's templates, propose a column with a default, choose existing board labels, and create a ready-to-work card on the correct board.
+description: Use when the user explicitly asks to create a Kanban card or tracker issue. Refine their input using project and tracker context, present the draft, and create it in the appropriate destination.
 ---
 
 # Create Card
@@ -11,21 +11,24 @@ invocation requests creation, not just a draft, unless the user says otherwise.
 
 ## Understand The Request And Project
 
-1. Identify the intended project and board from the request, project
+1. Identify the intended project and tracker from the request, project
    instructions, repository identity, and configured tracker tools. Prefer the
    project's documented integration (for example, an MCP tool or project CLI).
    Don't assume the repository and board share a name or that the first
-   available board is the right one.
+   available tracker is the right one. Determine whether this workflow uses a
+   board and columns, or an issue tracker without a board.
 2. Read the relevant project docs and, when helpful, the smallest useful slice
    of code or tests. Keep the user's intended outcome and constraints separate
-   from implementation guesses. On the board, review its columns in their
-   displayed order, its card templates, available labels, and nearby
-   examples when accessible. Search for existing cards by topic and affected
-   behavior before creating one.
+   from implementation guesses. Check accessible tracker templates and labels;
+   review nearby examples only when useful. For a board-backed workflow, read
+   its columns in displayed order. Search for existing cards or issues by topic
+   and affected behavior before creating one, using a focused query.
 3. Ask only when the target, scope, or expected outcome cannot be inferred
    safely. If there is a clear duplicate, return its reference and link rather
    than creating another card. If the overlap is uncertain or the request
    contains several independent outcomes, ask before choosing how to file it.
+   If a required duplicate search or destination check is unavailable, report
+   the limitation and stop rather than assuming no duplicate or destination.
 
 ## Diagnose Board Access
 
@@ -85,28 +88,43 @@ request and the board's taxonomy.
 - Include only information appropriate for the board's audience. Omit secrets,
   personal data that is not needed, and unrelated repository content.
 
-## Choose The Column
+## Review The Draft And Destination
 
-Define the default column: the column explicitly named by the user, otherwise
-the repository's documented default Kanban column, otherwise `Backlog`, and,
-if the board has none of those, its first intake column in displayed order.
-Verify the default exists on the intended board.
+Show the complete proposed title, description (including acceptance criteria),
+labels, and tracker destination before creating. Let the user request changes;
+revise the draft and obtain confirmation of the resulting draft and destination
+before the write. Follow any more stringent project approval rules.
 
-Before creating, use the native question tool (see `ask-question`) to propose
-the column, even when the user named one. Show the refined title and labels,
-offer the default first as the recommended option, and list the board's other
-columns as alternatives. If the user named a column that doesn't exist, say so
-in the question. If the board's columns can't be read, ask rather than relying
-on the tracker default.
+For a board-backed workflow, define the default column: the column explicitly
+named by the user, otherwise the repository's documented default Kanban column,
+otherwise `Backlog`, and, if the board has none of those, its first intake
+column in displayed order. Verify the default exists. Propose it even when the
+user named it; offer it first as recommended and include other columns as
+alternatives. If the named column doesn't exist, say so. If columns can't be
+read, ask rather than relying on a tracker default.
+
+For an issue-only workflow, identify the intended repository or tracker
+destination and confirm the draft there without requiring a board or column.
+If the user requested a board placement but it can't be determined, ask rather
+than silently creating an unplaced issue.
+
+Use the native question tool when available (see `ask-question`). If it is
+unavailable, denied, or cannot represent the decision, use a conversational
+fallback only when the host permits it; otherwise stop and report the blocker.
+An unanswered, skipped, or unavailable prompt is not confirmation. When the
+draft is too long for the question interface, show it in full in a readable
+message and identify it precisely in the confirmation; never truncate material
+the user needs to approve.
 
 ## Create And Verify
 
-Create the card once in the chosen column. Apply the selected labels and verify
-the saved title, description, destination, and labels from the result or by
-reading back the card. If creation times out or returns an ambiguous result,
-search for the card before attempting another write.
+Create the card once in the confirmed destination, with a column when applicable.
+Apply the selected labels and verify the saved title, description, destination,
+and labels from the result or by reading back the card. If creation times out or
+returns an ambiguous result, search for the card before attempting another
+write. If the result remains uncertain, stop rather than risking a duplicate.
 
-Return the confirmed reference, title, link, column, and applied labels.
-If the board can't be determined or accessed, show the refined draft and the
-missing detail or access needed. Clearly distinguish suggested labels from
-applied ones, and never claim a draft was created on the board.
+Return the confirmed reference, title, link, destination, applicable column, and
+applied labels. If the tracker can't be determined or accessed, show the refined
+draft and the missing detail or access needed. Clearly distinguish suggested
+labels from applied ones, and never claim a draft was created on the tracker.

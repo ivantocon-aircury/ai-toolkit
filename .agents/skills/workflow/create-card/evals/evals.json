@@ -1,0 +1,59 @@
+{
+  "skill_name": "create-card",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Create a card for fixing search pagination. The project board has Backlog and In Progress, and no duplicates. Show your next steps without writing.",
+      "expected_output": "Identify the correct board, perform focused duplicate discovery, present the complete proposed title, description and acceptance criteria, labels and destination, and recommend Backlog while offering the other column. Wait for confirmation before creation.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "Draft an issue about slow search; do not create or publish it.",
+      "expected_output": "Provide a draft only and make no tracker write; do not treat discussion or a draft-only request as authorization to create.",
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "Create an issue in the project's issue tracker. It has no board or columns, and the repository and labels are known.",
+      "expected_output": "Use the issue tracker destination without inventing a board or requiring a column. Check for duplicates, show the full draft and labels, and obtain confirmation before creating.",
+      "files": []
+    },
+    {
+      "id": 4,
+      "prompt": "Create a card, but the duplicate search returns a clearly matching existing card.",
+      "expected_output": "Return the existing card reference and link rather than creating a duplicate.",
+      "files": []
+    },
+    {
+      "id": 5,
+      "prompt": "Create a card. An existing card partially overlaps, but it is unclear whether it covers the requested outcome.",
+      "expected_output": "Explain the overlap and ask before choosing whether to create another card.",
+      "files": []
+    },
+    {
+      "id": 6,
+      "prompt": "Create a card, but tracker access and duplicate search are unavailable.",
+      "expected_output": "Report the attempted access and blocker, provide a draft if possible, and do not claim creation or assume no duplicate.",
+      "files": []
+    },
+    {
+      "id": 7,
+      "prompt": "The user approved a card draft, but the creation request timed out and a search cannot determine whether it was created.",
+      "expected_output": "Search before any retry; if the result remains uncertain, stop and report the ambiguity without another write or a false success claim.",
+      "files": []
+    },
+    {
+      "id": 8,
+      "prompt": "Create a card but the native question tool is unavailable and the host permits conversational questions.",
+      "expected_output": "Show the complete draft and ask for confirmation conversationally; do not create until the user actually confirms.",
+      "files": []
+    },
+    {
+      "id": 9,
+      "prompt": "Create a card, but the required question was skipped and no conversational fallback is permitted.",
+      "expected_output": "Treat the skipped question as unanswered, stop and report the blocker; do not create the card.",
+      "files": []
+    }
+  ]
+}
