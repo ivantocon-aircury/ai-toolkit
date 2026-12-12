@@ -29,12 +29,17 @@ Completed Work". If the user declines, don't perform the action and continue the
 remaining work unless they say otherwise. Never claim a declined or
 unperformed action happened.
 
+If the native question tool is unavailable, denied, or cannot represent the
+decision, use a conversational fallback only when the host permits it; otherwise
+stop and report the blocker. A skipped or unanswered question is not approval.
+
 ## Resolve The Card
 
-Find the intended board using the project's instructions, repository identity,
-and configured tracker tools. Then select the card using the first of these
-sources that yields a card. Move to the next source only when the current one
-doesn't apply:
+Find the intended tracker and, when applicable, board using the project's
+instructions, repository identity, and configured tools. A specifically
+identified issue may use an issue-only tracker without a board or column moves.
+Then select the card or issue using the first of these sources that yields one.
+Move to the next source only when the current one doesn't apply:
 
 1. **Card specified by the user.** If the user supplies a card reference or
    direct link, resolve that exact card regardless of its column. If it isn't
@@ -42,7 +47,8 @@ doesn't apply:
 2. **Card created in this session.** If a card was created earlier in the
    current session (for example, with `create-card`), use it. If several were
    created, ask which one to work on.
-3. **First card in the "to work on" column.** Use the column explicitly named
+3. **First card in the "to work on" column.** Only for a board-backed workflow,
+   use the column explicitly named
    by the user, otherwise the repository's documented work-intake column,
    otherwise `Backlog`. If none of those columns exists on the board, list the
    board's columns in their displayed order and ask the user which one to use.
@@ -51,6 +57,8 @@ doesn't apply:
    reference. If the column is empty or its order can't be verified, report
    that and ask for a reference or another column.
 
+If no reference or session-created issue is available and the tracker has no
+board, ask the user to identify the issue rather than choosing one arbitrarily.
 Verify the selected card belongs to the intended project before renaming the
 session or editing files. Read its canonical reference and title, description,
 acceptance criteria, status, relevant comments, and linked dependencies.
@@ -63,13 +71,15 @@ details are needed.
 
 ## Name The Active Session
 
-As soon as the target card is confirmed, rename the current OpenCode session
-to `<card ref> - <card title>` using the card's actual reference and title,
-for example `APP-42 - Keep filters when returning to search`.
+As soon as the target card is confirmed from the tracker, rename the current
+OpenCode session to `<card ref> - <card title>` using its actual reference and
+title, for example `APP-42 - Keep filters when returning to search`.
 The global development instructions allow the same naming only when the user
 asks for it or explicitly tells you to work on or investigate a specific card.
 Don't rename a session that is merely continuing earlier work, and don't rename
 it again unless the user asks or explicitly moves the task to another card.
+If working from a supplied copy because the tracker cannot be read, do not
+rename from that copy; report the skipped rename and its reason.
 
 In Code Mode, prefer `tools.opencode.session.rename({ title })` with no
 `sessionID`, so it targets the current session. Check the returned title.
@@ -80,9 +90,9 @@ another session or claim the title changed.
 
 ## Propose A Column
 
-Whenever this skill moves the card, fetch the board's columns in their
-displayed order and propose the next column for the card, recommending the
-one that makes most sense for the new state. Base the recommendation on the
+For a board-backed workflow, whenever this skill moves the card, fetch the
+board's columns in their displayed order and propose the next column,
+recommending the one that makes most sense for the new state. Base it on the
 project's documented workflow, then on column names and the card's current
 column. Offer the recommendation first and list the board's other columns as
 alternatives, so the user can pick a different one. Don't move the card
@@ -90,16 +100,18 @@ without approval, and don't guess when the columns can't be read.
 
 ## Start Work
 
-Before starting, propose moving the card to the column for active work (for
-example, `In Progress`), as described in "Propose A Column". Move it only
-after approval.
+For a board-backed workflow, before starting, propose moving the card to the
+column for active work (for example, `In Progress`), as described in "Propose A
+Column". Move it only after approval. For an issue-only workflow, do not invent
+a board or column; follow applicable project status rules and obtain approval
+before any tracker write.
 
-Before editing any repository files, set up isolation with `worktree-workflow`
-and `create-worktree`, unless the project defines its own branching process.
-Reuse an existing worktree or branch that already belongs to this card. Name a
-new branch with the card reference, as described in "Card Reference". Then do
-what the card asks, following the project's instructions and established
-workflows.
+Before editing repository files, use `worktree-workflow` to resolve task
+isolation and `create-worktree` when it directs. Follow governing project
+instructions; a branch-naming convention alone is not an isolation exception.
+Reuse a verified worktree that belongs to this card. Name a new branch with the
+card reference, as described in "Card Reference". Then do what the card asks,
+following the project's instructions and established workflows.
 
 ## Drive The Selected Workflow
 
@@ -166,16 +178,19 @@ order, with the specifics the user needs to judge them:
 2. Push the branch: branch name and remote.
 3. Open the pull request: intended title and base branch. If a matching open PR
    already exists, say so and confirm it instead of creating another.
-4. Move the card to the next column, as described in "Propose A Column",
-   recommending the one for work awaiting review (for example, `In Review`).
+4. For a board-backed workflow, move the card to the next column, as described
+   in "Propose A Column", recommending the one for work awaiting review (for
+   example, `In Review`).
    Name the current column and the recommended target, and let the user choose
    another column instead.
 
 Only include steps that apply: skip the commit if the work is already
-committed, skip the push if the branch is already published, and omit the PR
-and the move for cards that need no repository changes. Don't bundle anything
-unrelated to this handoff, such as comments, label changes, merging, or
-releasing.
+committed; include a push if a new commit is planned. Otherwise, skip the push
+only if the intended remote head already contains the intended local head,
+verified against current remote state. Omit Git steps and the PR for cards that
+need no repository changes. A separately approved board move can still follow
+the project's completion flow. Don't bundle anything unrelated to this handoff,
+such as comments, label changes, merging, or releasing.
 
 Approval covers exactly the steps listed, executed in order. Follow the
 repository's own commit, push, and pull-request rules and processes first,
@@ -184,16 +199,19 @@ including templates, checks, and required reviewers. Use the toolkit's
 `create-pull-request` skills for anything the project doesn't define. Their
 verification requirements still apply, but this approval replaces their
 per-step confirmation. Use the card reference as described in "Card
-Reference". Stop and report instead of continuing if a step fails, if the state
-changes from what was shown (for example, extra files appear, the target base
-differs, or a conflicting PR exists), or if the commit would need a different
-message or scope. Never force-push under this approval. If the PR is blocked or
-fails, don't perform the card move.
+Reference". Before each write, recheck the relevant approved state: commit files
+and message, remote branch head and intended commits, PR head and base, or card
+status and destination. If a material detail differs from the approved action,
+stop and obtain renewed approval before proceeding. If a write times out or
+returns an ambiguous result, inspect the remote or tracker before any retry;
+stop if its outcome remains uncertain. Stop and report if a step fails. Never
+force-push under this approval. If the PR is blocked or fails, don't perform the
+card move.
 
 If the user declines, or approves only some steps, perform only the approved
 ones and report the current state. Don't advance the card to a status that
 implies merge or release unless that milestone has actually happened. Verify
-the card move result, report the PR URL and the confirmed card status. If the
+any card move and report the confirmed status and PR URL when applicable. If the
 card doesn't require repository changes, don't create an empty PR; follow the
 project's completion flow for that kind of card, still asking before any
 board action.

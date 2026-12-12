@@ -539,7 +539,9 @@ Use the active project's configured tracker integration and board conventions.
   columns and proposes the next one, recommending the best fit. Every board
   action (moves, comments, field changes) requires your approval first. When
   the work is done, a single approval covers the commit, push, pull request,
-  and move to review, each listed with its details.
+  and move to review where applicable, each listed with its details. An
+  identified issue can also be handled without a board; non-code work follows
+  the project's completion flow without an empty pull request.
 
 ### Interaction
 
