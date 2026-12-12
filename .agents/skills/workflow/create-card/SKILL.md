@@ -32,25 +32,16 @@ invocation requests creation, not just a draft, unless the user says otherwise.
 
 ## Diagnose Board Access
 
-- Check the project's documented integration and other available supported
-  options before concluding that the board is inaccessible. A denied command
-  establishes only that the command was denied, not that all shell access or
-  board access is unavailable. Respect permission decisions; don't retry the
-  same denied operation or try to bypass them.
-- If a documented integration requires an environment variable, an allowed
-  shell check may test whether it is nonempty without printing its value or
-  length. For example, replace `BOARD_TOKEN` below with the documented variable:
-
-  ```sh
-  if [ -n "${BOARD_TOKEN:-}" ]; then
-    printf 'Board token is available\n'
-  else
-    printf 'Board token is not available\n'
-  fi
-  ```
-
-  A present token does not establish that it is valid or that the board is
-  accessible. Never include secrets in commands' output or card content.
+- Prefer the project's documented integration and its supported credential
+  handling; check other available supported options before concluding that the
+  board is inaccessible. A board URL and token variable alone don't establish
+  an authentication method. Don't invent one.
+- Don't use `printenv` or inspect token values or lengths. Avoid token presence
+  checks unless necessary and permitted; presence doesn't establish validity or
+  board access. Never expose secrets in commands, output, logs, or card content.
+- Respect permission decisions; don't retry a denied operation or bypass it.
+  A denied command establishes only that the command was denied, not that all
+  shell access or board access is unavailable.
 - If access remains blocked, describe the specific integrations and checks
   attempted and their results, rather than claiming broader access is denied.
   Follow the draft and reporting guidance below.

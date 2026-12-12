@@ -38,6 +38,19 @@ stop and report the blocker. A skipped or unanswered question is not approval.
 Find the intended tracker and, when applicable, board using the project's
 instructions, repository identity, and configured tools. A specifically
 identified issue may use an issue-only tracker without a board or column moves.
+Prefer the documented integration and its
+supported credential handling; a board URL and token variable alone don't
+establish an authentication method. Don't invent one. Check other available
+supported options before concluding access is unavailable.
+
+Don't use `printenv` or inspect token values or lengths. Avoid token presence
+checks unless necessary and permitted; presence doesn't establish validity or
+board access. Never expose secrets in commands, output, logs, or board content.
+Respect permission decisions: don't retry a denied operation or bypass it. A
+denied command doesn't establish that all shell or board access is unavailable.
+If access remains blocked, report the specific integrations and checks
+attempted, their results, and what access is needed.
+
 Then select the card or issue using the first of these sources that yields one.
 Move to the next source only when the current one doesn't apply:
 
