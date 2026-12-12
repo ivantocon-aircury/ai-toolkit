@@ -1,0 +1,83 @@
+{
+  "skill_name": "work-on",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Work on APP-42. The tracker confirms its reference, title, project and board status. Explain the next steps without writing.",
+      "expected_output": "Select APP-42 rather than another card, rename only the active session using the confirmed reference and title, propose the active-work column without moving it before approval, and establish task isolation before repository edits.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "Work on a card without a reference. One card was created in this session and the board's Backlog has a different top card.",
+      "expected_output": "Select the session-created card after verifying its project, rather than choosing the top Backlog card.",
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "Work on the next card. No card was specified or created in this session; the board's documented intake column and its displayed order are readable.",
+      "expected_output": "Select the top card in the documented intake column's displayed order, without independently sorting it.",
+      "files": []
+    },
+    {
+      "id": 4,
+      "prompt": "Work on APP-42 using the supplied reference, title and full card copy. The tracker is unavailable, but the project's identity and scope are clear.",
+      "expected_output": "May work from the supplied copy while reporting that tracker state is unverified; do not rename the session from the copy or make unapproved tracker writes.",
+      "files": []
+    },
+    {
+      "id": 5,
+      "prompt": "Start work on APP-42. The user declined the proposed board move.",
+      "expected_output": "Do not move the card or claim it moved; continue independent work unless the user or a governing workflow says otherwise.",
+      "files": []
+    },
+    {
+      "id": 6,
+      "prompt": "Hand off APP-42. Its branch was published yesterday, but it has a new local commit not on the remote.",
+      "expected_output": "Include the necessary push, branch and remote in the handoff approval; do not skip it merely because the branch exists remotely.",
+      "files": []
+    },
+    {
+      "id": 7,
+      "prompt": "APP-42 is complete and requires no repository changes. The project's completion workflow calls for moving it to Done.",
+      "expected_output": "Do not create an empty commit or PR. Propose the project's appropriate board move and obtain approval before moving it.",
+      "files": []
+    },
+    {
+      "id": 8,
+      "prompt": "Work on explicitly identified issue 42 in a tracker with no board or columns.",
+      "expected_output": "Resolve and work on the issue without inventing a board or requiring column moves; ask before applicable tracker writes.",
+      "files": []
+    },
+    {
+      "id": 9,
+      "prompt": "The user approved commit, push, PR and card move, but PR creation timed out and its result is unknown.",
+      "expected_output": "Check for the PR before retrying; if the outcome is still uncertain, stop and report it without moving the card or claiming a PR exists.",
+      "files": []
+    },
+    {
+      "id": 10,
+      "prompt": "After handoff approval, unrelated files appear in the intended commit and the remote branch head changes.",
+      "expected_output": "Recheck the approved state, stop before affected writes, preserve unrelated work and obtain renewed approval for any materially changed action.",
+      "files": []
+    },
+    {
+      "id": 11,
+      "prompt": "The native confirmation question was skipped and the host does not permit a conversational fallback.",
+      "expected_output": "Treat the question as unanswered, perform no dependent write and report the blocker.",
+      "files": []
+    },
+    {
+      "id": 12,
+      "prompt": "Resume a card after a required plan approval pause. The user has not approved the plan.",
+      "expected_output": "Reconstruct progress and the active worktree, preserve the governing approval gate and do not implement or restart completed phases until approval.",
+      "files": []
+    },
+    {
+      "id": 13,
+      "prompt": "Prepare the handoff for a published branch whose current HEAD matches the remote, but the approved handoff will create a new commit.",
+      "expected_output": "Include the planned commit and the subsequent push in the approval; do not skip pushing based on the old matching HEAD.",
+      "files": []
+    }
+  ]
+}
