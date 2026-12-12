@@ -545,8 +545,8 @@ Use the active project's configured tracker integration and board conventions.
 
 ### Interaction
 
-- `ask-question`: collects a decision or confirmation through the native
-  structured question tool instead of guessing or using multiple-choice chat.
+- `ask-question`: gathers decisions or confirmations through the host's
+  permitted question interface, without requesting secrets in answers.
 - `skill-auditor`: audits individual skills or collections for correctness,
   activation, safety, context efficiency, and benchmarkable improvements.
   Audits are read-only by default.
