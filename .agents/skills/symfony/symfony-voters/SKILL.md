@@ -19,6 +19,9 @@ locally; this skill does not impose one subject shape.
   controller calls.
 - Separate broad role grants, ownership, membership, and resource-state checks so
   the policy remains understandable.
+- Inspect the configured access-decision strategy and how other voters supporting
+  the same decision interact; a single voter's denial may not determine the
+  combined result.
 - Use repositories for factual persistence queries, but avoid mutating state or
   producing unrelated side effects during authorization.
 - Be deliberate about super-admin bypasses, impersonation, deleted resources,
@@ -31,4 +34,6 @@ locally; this skill does not impose one subject shape.
 - Test allowed and denied cases, anonymous users, unsupported attributes or
   subjects, ownership boundaries, and privileged roles.
 - Confirm callers pass the subject form the voter expects.
+- Test combined authorization decisions where broad grants and restrictive
+  voters overlap, including ownership and tenant boundaries.
 - Review for information leaks and cross-tenant access.

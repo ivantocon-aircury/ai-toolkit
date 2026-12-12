@@ -18,6 +18,8 @@ query details, not a globally mandated application architecture.
   inner-join filtering, and hidden N+1 behavior.
 - Use deterministic ordering where pagination or stable output requires it.
 - Match the project's page numbering, offset, count, and paginator conventions.
+- For pagination with collection joins, account for duplicate root rows and
+  verify distinct counts, complete pages, and deterministic tie-breakers.
 - Express useful return and collection element types accurately.
 - Keep flush timing deliberate and consistent with transaction ownership.
 - Return the project's established not-found shape rather than mixing nullable,
@@ -26,6 +28,6 @@ query details, not a globally mandated application architecture.
 ## Verification
 
 - Test meaningful filter combinations, ordering, empty input, and pagination
-  boundaries.
+  boundaries, including zero, null, and empty collections where applicable.
 - Inspect generated SQL or query plans when joins, counts, or performance matter.
 - Confirm user-controlled input cannot become raw DQL or SQL structure.

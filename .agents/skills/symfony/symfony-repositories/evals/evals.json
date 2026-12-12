@@ -1,0 +1,17 @@
+{
+  "skill_name": "symfony-repositories",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Add paginated Doctrine search with a collection join, ties in the primary sort field, and a numeric filter that can be zero.",
+      "expected_output": "Use the project's paginator conventions, bind values, include zero as a valid filter, and test distinct root counts, complete pages and deterministic tie-break ordering.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "Add a simple Doctrine lookup in a project with an established repository base and no pagination.",
+      "expected_output": "Reuse existing query and return conventions without introducing an unnecessary paginator.",
+      "files": []
+    }
+  ]
+}

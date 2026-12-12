@@ -1,0 +1,17 @@
+{
+  "skill_name": "symfony-entities",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Change a bidirectional Doctrine association whose inverse collection is updated but whose owning side remains unchanged.",
+      "expected_output": "Update the owning side as required and verify the stored relationship after flush, clear and reload, using the project's entity conventions.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "Update a Doctrine entity mapping in a project that does not use UUIDs or timestamp traits.",
+      "expected_output": "Respect the existing identifier and lifecycle conventions without adding unrelated UUIDs or traits.",
+      "files": []
+    }
+  ]
+}
