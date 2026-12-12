@@ -62,24 +62,77 @@ working tree. The copy merges into the directory and leaves those files alone.
 To update, run `git pull` in the clone and repeat the `cp`. Files deleted from
 the repository are not removed from the copy; delete them by hand.
 
-Then install the skills in one of two ways. Both copy into `~/.agents/skills`,
-which OpenCode reads natively and which other tools can share:
+Install skills with the [`skills` CLI](https://www.npmjs.com/package/skills)
+(Node.js 22.20 or newer). Select the OpenCode target when prompted. These
+examples use this repository's GitHub source so the CLI can track updates:
 
-- **Plain copy**:
-  `mkdir -p ~/.agents/skills && cp -r ~/work/ai-toolkit/.agents/skills/. ~/.agents/skills/`.
-  The nested `<area>/<name>` layout is kept.
-- **Skills CLI**: the [`skills`](https://www.npmjs.com/package/skills) CLI finds the
-  nested layout and tracks what it installs:
+```sh
+npx skills add ivantocon-aircury/ai-toolkit --list  # preview available skills
+```
 
-  ```sh
-  npx skills add ~/work/ai-toolkit --list                    # preview
-  npx skills add ~/work/ai-toolkit --skill '*' -g -y
-  ```
+#### Global workflow skills
 
-  Without `-a`, skills go to `~/.agents/skills`. Re-run with `--force` after
-  pulling to refresh them. Check what is installed with `npx skills list -g`.
+Install the reusable interaction, Git, worktree, and card workflows once for
+your user. The worktree skills require this toolkit's native worktree plugin.
 
-Use one method for this toolkit's skills, not both.
+```sh
+npx skills add ivantocon-aircury/ai-toolkit -g --skill \
+  ask-question create-card refine-card work-on extract-rule skill-auditor \
+  inspect-git-state verify-changes commit-changes push-branch \
+  create-pull-request development-lifecycle worktree-workflow \
+  create-worktree clean-worktree audit-worktrees
+```
+
+These are installed outside the project. This selection does not remove skills
+already installed globally; inspect `npx skills list -g` before deciding
+whether to remove any. The CLI's update command operates on its tracked installs:
+
+```sh
+npx skills update -g --source ivantocon-aircury/ai-toolkit
+```
+
+#### Project-specific skills
+
+Run the relevant commands from the **target project's root**, without `-g`.
+Choose only skills that fit the project's dependencies and conventions.
+
+```sh
+# PHP and Symfony
+npx skills add ivantocon-aircury/ai-toolkit --skill php-code-style 'symfony-*'
+
+# React
+npx skills add ivantocon-aircury/ai-toolkit --skill \
+  react-components frontend-styling frontend-testing
+
+# Next.js App Router, when used
+npx skills add ivantocon-aircury/ai-toolkit --skill nextjs-app-router
+
+# Add only the libraries actually used by the project
+npx skills add ivantocon-aircury/ai-toolkit --skill \
+  react-controlled-form-widgets react-hook-form-yup react-query-api \
+  react-tanstack-table react-toastify tailwindcss next-auth-app-router
+```
+
+For an Expo project, the Expo team's skills can also be installed separately:
+
+```sh
+npx skills add expo/skills --skill '*'
+```
+
+Project installs modify the target project and may create or update
+`skills-lock.json` and agent skill directories. Review those changes and agree
+with the team whether to track them. The CLI defaults to project scope, but a
+local or global Skills CLI configuration can change that default; check it
+before installation. After reviewing upstream changes, update this toolkit's
+tracked project skills from the project root:
+
+```sh
+npx skills update -p --source ivantocon-aircury/ai-toolkit
+```
+
+Use `npx skills update -p --source expo/skills` for Expo skills installed from
+that source. These commands do not update a plain-copy installation; avoid
+mixing installation methods for the same skill. Updates are not automatic.
 
 ### 2. Skills from other repositories
 
@@ -95,6 +148,35 @@ npx skills remove <skill> -g
 
 Review a third-party skill before installing it: skills are instructions your
 agent follows, and `-y` skips the confirmation prompt.
+
+#### Recommended external skills
+
+These optional skills stay managed by their upstream projects, not copied into
+this toolkit. Review their instructions and upstream changes before installing
+or updating.
+
+**Caveman** provides a concise response style. Install only the
+[upstream skill](https://github.com/JuliusBrussee/caveman) globally:
+
+```sh
+npx skills add JuliusBrussee/caveman --skill caveman -g  # install
+npx skills update caveman -g                             # update
+```
+
+This installs the skill only, not Caveman's optional CLI or proxy. The Skills
+CLI requires Node.js 22.20 or newer.
+
+**Playwright CLI** provides browser automation skills. Install or update its
+CLI and bundled skills together:
+
+```sh
+npm install -g @playwright/cli@latest
+playwright-cli install --skills=agents --global
+```
+
+Re-run both commands to update. See [Playwright](#3-playwright-cli-and-skills)
+for requirements and alternatives; use only one installation method for its
+skills. Updates for either skill are not automatic.
 
 ### 3. Playwright (CLI and skills)
 
