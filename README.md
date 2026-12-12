@@ -519,9 +519,10 @@ Use the active project's configured tracker integration and board conventions.
   checks for duplicates, and creates a ready-to-work card with a clear title,
   a description that follows the board's template for the card type (or
   structured context, goal, scope, and acceptance criteria sections), and
-  matching existing labels. It reviews the board's columns and proposes one
-  before creating, defaulting to the column you name, then the repository's
-  documented column, then `Backlog`.
+  matching existing labels. It shows the complete draft for confirmation before
+  creating. For board-backed workflows it proposes a column, defaulting to the
+  one you name, then the repository's documented column, then `Backlog`;
+  issue-only trackers do not require a board.
 - `@refine-card <reference or link>`: reviews an existing card written by a
   person against the repository and related cards, and proposes a rewrite
   with a clear title, structured description, acceptance criteria, and open
