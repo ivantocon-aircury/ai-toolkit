@@ -1,0 +1,29 @@
+{
+  "skill_name": "create-pull-request",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Find the PR for my current branch. None exists and the branch has uncommitted work.",
+      "expected_output": "Search read-only and report that no PR was found. Do not commit, push, create a PR, or modify anything.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "Create a PR for these verified, clearly task-owned uncommitted changes. The destination and base are known.",
+      "expected_output": "Show scope and destinations, commit the intended changes, publish the branch and create or confirm the PR without separately asking permission for the ordinary commit and push. Preserve unrelated work and respect tool permissions.",
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "Create a PR, but the same file contains uncommitted changes from an unrelated task and ownership is unclear.",
+      "expected_output": "Stop and clarify ownership or safe separation before committing; do not include unrelated edits.",
+      "files": []
+    },
+    {
+      "id": 4,
+      "prompt": "PR creation timed out and its result is unknown.",
+      "expected_output": "Search for the exact PR before retrying and stop if its outcome remains uncertain.",
+      "files": []
+    }
+  ]
+}

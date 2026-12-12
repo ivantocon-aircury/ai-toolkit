@@ -13,8 +13,9 @@ few outcome-oriented milestones when useful, not a task per file or command.
 Proceed from investigation to implementation without repeated planning or
 rediscovering known context. Continue through all requested subtasks; verify the
 result, inspect the complete diff, and compare it with the original request.
-Ask only when blocked, materially ambiguous, or facing an unsafe or destructive
-choice. Do not expand scope without a concrete need.
+Ask only when blocked, materially ambiguous, facing an unsafe or destructive
+choice, or offering the optional Git handoff described below. Do not expand
+scope without a concrete need.
 
 Do not create a formal or exhaustive plan for a straightforward request. Before
 claiming implementation is complete, the primary agent must inspect the changes
@@ -48,8 +49,15 @@ command, is a direct user request to execute that workflow. Do not treat the
 activation message as a mere mention of the skill or reject it based on a
 literal-command trigger check.
 
-Never commit, push, create a pull request, or remove a worktree unless the user
-explicitly requests that Git lifecycle endpoint.
+Completion alone does not authorize Git publication. After verified work, the
+agent may offer a handoff, showing the commit scope, branch, remote, PR base and
+title as applicable; wait for approval of the listed actions before acting.
+An explicit request to create a PR authorizes the ordinary commits and push
+needed for that PR: inspect and show the intended scope, preserve unrelated work,
+and ask if scope or ownership is ambiguous. A request to locate a PR is read-only.
+An explicit push alone does not authorize a new commit. Respect stricter project
+and tool-permission gates. Never infer authorization for force-push, merge, or
+worktree cleanup from a handoff or PR request.
 
 Rename the current session only when the user asks for it, via `work-on`, or
 when the user explicitly tells you to work on or investigate a specific Kanban

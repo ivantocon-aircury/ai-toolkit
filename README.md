@@ -477,6 +477,12 @@ instructions should provide those overrides.
 - `create-pull-request`: verifies and creates or locates a GitHub pull request.
 - `development-lifecycle`: composes the requested Git endpoint from atomic skills.
 
+After verified work, the agent may offer a commit, push, and PR handoff with the
+intended scope and destinations; it waits for approval before acting. An explicit
+request to create a PR also authorizes the ordinary task-owned commits and push
+needed for it, subject to project and tool-permission gates. PR lookup is
+read-only. Force-push, merge, and worktree cleanup remain separate decisions.
+
 The agent initiates native worktree creation when isolation is required.
 The user does not need to create a worktree manually.
 The adapter uses
