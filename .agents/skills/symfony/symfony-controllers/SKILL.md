@@ -16,6 +16,10 @@ project demonstrates them.
   authorization, orchestration handoff, and response construction.
 - Use the project's established request validation and mapping mechanism. Treat
   path, query, body, multipart, and uploaded-file input deliberately.
+- Apply CSRF protection where applicable to state-changing requests authenticated
+  by cookies; do not assume bearer-token APIs require the same mechanism.
+- Validate uploads at the server boundary, including the applicable size, type,
+  storage, and filename policies; do not trust client-supplied names or types.
 - Apply authorization at the established boundary with the subject contract used
   by the project's voters or policy layer.
 - Delegate substantial queries and workflows to existing repositories, handlers,
@@ -32,5 +36,6 @@ project demonstrates them.
 - Exercise successful and important failure responses through the existing test
   style.
 - Confirm route, method, status, serialization, and authorization behavior.
+- Confirm denied or invalid requests do not cause unauthorized side effects.
 - Check that business logic and persistence details did not leak into the HTTP
   boundary without a project-specific reason.

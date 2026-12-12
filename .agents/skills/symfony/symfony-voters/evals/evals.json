@@ -1,0 +1,17 @@
+{
+  "skill_name": "symfony-voters",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "A broad role voter grants access while a resource voter denies it for another tenant. Both support the same decision.",
+      "expected_output": "Inspect the configured access-decision strategy and test the combined decision and tenant boundary, rather than assuming one voter's denial wins.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "Review a voter whose subject and attribute are already standardized in the project.",
+      "expected_output": "Preserve the subject and attribute contracts, test relevant allowed and denied outcomes, and avoid imposing a different subject shape.",
+      "files": []
+    }
+  ]
+}

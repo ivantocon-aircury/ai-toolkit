@@ -1,0 +1,17 @@
+{
+  "skill_name": "symfony-test-data-generators",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "An existing Doctrine test factory creates multiple users with a unique email in one test and accepts organization overrides.",
+      "expected_output": "Provide deterministic valid unique values and consistent relationship overrides using the project's fixture lifecycle; test repeated calls, persistence behavior and resets where applicable.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "Improve an existing test builder with no external services and an established local reset strategy.",
+      "expected_output": "Reuse the existing builder and reset conventions without introducing a new factory library or unnecessary global sequence.",
+      "files": []
+    }
+  ]
+}

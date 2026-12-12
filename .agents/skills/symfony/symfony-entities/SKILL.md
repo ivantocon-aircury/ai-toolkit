@@ -15,6 +15,8 @@ accessor style, and where invariants live are project choices, not global rules.
   consistent.
 - Initialize collections and maintain both sides of bidirectional relationships
   where the project expects entity methods to do so.
+- Ensure changes update the Doctrine owning side when required for persistence;
+  an in-memory inverse-side change alone may not be saved.
 - Use identifier generation, table/schema naming, inheritance, lifecycle hooks,
   and value generation already established by the project.
 - Preserve valid state through constructors or domain methods when that matches
@@ -30,4 +32,6 @@ accessor style, and where invariants live are project choices, not global rules.
 - Run mapping/schema validation and relevant tests.
 - Check relationship consistency, nullability, defaults, and serialization
   boundaries.
+- For meaningful association changes, flush, clear, and reload in a relevant
+  persistence test to verify the stored relationship.
 - Review the migration diff for unintended changes.

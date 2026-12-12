@@ -1,0 +1,17 @@
+{
+  "skill_name": "symfony-external-integrations",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Implement a Symfony payment webhook with signed requests and retries from the provider.",
+      "expected_output": "Follow the provider's raw-request signature contract, reject invalid signatures, handle replay or duplicate delivery as appropriate, and test observable side effects without logging sensitive payloads.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "Review a read-only outbound HTTP client; there is no inbound webhook.",
+      "expected_output": "Inspect applicable transport, timeout and error handling without imposing inbound signature or replay machinery.",
+      "files": []
+    }
+  ]
+}

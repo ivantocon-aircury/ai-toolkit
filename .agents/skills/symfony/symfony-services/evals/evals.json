@@ -1,0 +1,17 @@
+{
+  "skill_name": "symfony-services",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "A remote payment call succeeds, the subsequent database commit fails, and the operation is retried.",
+      "expected_output": "Define the delivery and recovery contract, address idempotency or deduplication and reconciliation, and test the failure ordering without claiming a database transaction alone guarantees exactly-once remote delivery.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "A small existing Symfony service has one local pure calculation and no persistence or external effects.",
+      "expected_output": "Preserve local conventions without adding an unnecessary transaction, delivery mechanism, or new service abstraction.",
+      "files": []
+    }
+  ]
+}

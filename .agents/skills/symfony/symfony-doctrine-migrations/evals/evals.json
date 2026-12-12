@@ -1,0 +1,17 @@
+{
+  "skill_name": "symfony-doctrine-migrations",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "A Doctrine migration has already been deployed and its unique constraint needs correction. Existing rows need cleanup.",
+      "expected_output": "Preserve deployed history unless an explicit recovery procedure applies, create a corrective migration with deterministic cleanup before the constraint, and assess deployment and lock risks.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "The project deliberately writes Doctrine data migrations manually. Add a data-only backfill.",
+      "expected_output": "Follow the manual migration convention without mandating an unrelated generated schema diff; make the backfill self-contained and assess batching and rollout compatibility.",
+      "files": []
+    }
+  ]
+}

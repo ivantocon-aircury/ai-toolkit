@@ -20,7 +20,9 @@ to satisfy a generic layering rule.
 - Use a transaction for a multi-step invariant when partial completion would be
   invalid; avoid broad transactions around remote calls unless designed for it.
 - Treat files, external calls, mail, and billing as failure-prone side effects.
-  Define ordering, retries, idempotency, and cleanup where relevant.
+  Define ordering, delivery guarantees, retries, idempotency or deduplication,
+  reconciliation, and cleanup where relevant. A database transaction alone
+  cannot guarantee exactly-once delivery to a remote service.
 - Preserve domain invariants and avoid duplicating query or transport details that
   belong to established repositories or clients.
 - Return the project's established entities, DTOs, results, or void contracts.
@@ -28,5 +30,6 @@ to satisfy a generic layering rule.
 ## Verification
 
 - Test the successful workflow and meaningful partial-failure paths.
-- Confirm persistence and side effects occur exactly once at intended boundaries.
+- Verify the intended persistence and delivery contract, including recovery when
+  a remote action succeeds but a database commit fails and the operation retries.
 - Check that errors retain useful context without exposing secrets.

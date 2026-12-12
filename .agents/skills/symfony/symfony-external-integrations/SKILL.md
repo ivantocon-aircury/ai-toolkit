@@ -25,6 +25,9 @@ behavior depends on an external API.
   secrets or full sensitive payloads.
 - Keep mapping creation, ignored values, persistence timing, and reconciliation
   behavior explicit when external identifiers map to local records.
+- For inbound webhooks or callbacks, verify authenticity using the provider's
+  required raw request and signature contract. Address replay protection and
+  duplicate delivery where applicable; never log sensitive payloads.
 
 ## Verification
 
@@ -33,3 +36,5 @@ behavior depends on an external API.
 - Cover malformed, empty, partial, unauthorized, throttled, and timeout responses
   relevant to the integration.
 - Confirm logs and exceptions redact credentials and sensitive data.
+- For inbound integrations, test invalid signatures and repeated delivery where
+  relevant, including their observable side effects.

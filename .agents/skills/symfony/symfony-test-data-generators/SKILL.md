@@ -13,6 +13,9 @@ override these defaults.
 
 - Produce valid deterministic defaults and allow focused overrides for the state
   each test needs.
+- Ensure repeated calls satisfy relevant uniqueness constraints using the
+  project's isolation and reset conventions, without requiring a new library or
+  global sequence mechanism.
 - Reuse existing generators for related objects instead of duplicating setup.
 - Make persistence and flush behavior explicit so callers know whether returned
   objects are managed.
@@ -26,5 +29,6 @@ override these defaults.
 ## Verification
 
 - Use the generator in a representative test and confirm repeatability.
-- Check override behavior, required relationships, uniqueness, and cleanup.
+- Check repeated calls, relationship overrides, required relationships,
+  uniqueness, persistence/flush behavior, and cleanup or reset.
 - Confirm it works with the project's isolation and reset strategy.

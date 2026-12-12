@@ -1,0 +1,17 @@
+{
+  "skill_name": "symfony-controllers",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Review a Symfony cookie-authenticated POST endpoint that accepts an upload and changes account settings.",
+      "expected_output": "Check applicable CSRF and server-side upload policies, authorization and validation, and absence of unauthorized side effects using project conventions.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "Review a stateless bearer-token API endpoint with no cookie authentication.",
+      "expected_output": "Assess authorization and input validation without automatically imposing a cookie-oriented CSRF token requirement.",
+      "files": []
+    }
+  ]
+}

@@ -12,8 +12,8 @@ schema, naming strategy, or deployment process.
 ## Workflow
 
 1. Inspect the mapping change and current schema or migration history.
-2. Generate a diff with the project's documented tooling when available; write a
-   migration manually only when generation cannot express the required operation.
+2. Follow the project's demonstrated migration-authoring approach, generating a
+   diff or writing a migration manually as appropriate.
 3. Review every generated statement. Remove unrelated schema drift rather than
    accepting it blindly.
 4. Add deterministic data cleanup or backfill before new non-null, unique, or
@@ -22,6 +22,10 @@ schema, naming strategy, or deployment process.
    current entity behavior.
 6. Make destructive operations, platform-specific SQL, locking risk, and
    irreversible `down()` behavior explicit.
+7. Treat migrations already deployed as immutable unless the project's explicit
+   recovery procedure says otherwise; create a corrective migration instead.
+8. Consider data volume, lock duration, backfill batching, and compatibility
+   between old and new application versions during deployment.
 
 ## Verification
 

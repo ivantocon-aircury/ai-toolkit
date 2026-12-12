@@ -19,6 +19,8 @@ precedence. Do not assume Alice, JWT, Docker, Make, service names, or directorie
    unauthorized, not-found, conflict, and malformed-input cases for the change.
 4. Assert observable HTTP behavior and important repository or side effects, not
    private method calls or framework internals.
+   For denied requests, also verify the absence of unauthorized persistence or
+   external effects when relevant.
 5. Keep upload fixtures isolated from mutation and assert download headers and
    content safely.
 6. Mock or fake external boundaries using the project's test mechanism.
