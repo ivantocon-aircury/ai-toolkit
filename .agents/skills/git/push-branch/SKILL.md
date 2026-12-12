@@ -1,13 +1,14 @@
 ---
 name: push-branch
-description: Use ONLY when the user explicitly asks to push or publish a Git branch, or as the publication prerequisite of an explicitly requested pull request. Verifies remote state, follows the repository's integration policy, and never force-pushes implicitly.
+description: Use when the user explicitly requests a push, approves a handoff including a push, or requests PR creation requiring publication. Verify remote state and never force-push implicitly.
 ---
 
 # Push Branch
 
-Use this atomic skill after an explicit push request or as the necessary
-publication step of an explicit pull-request request. A commit or completed
-implementation alone does not authorize a push.
+Use this atomic skill after an explicit push request, an approved handoff
+including a push, or as the necessary publication step of an explicit PR
+creation request. A commit, PR lookup, or completed implementation alone does
+not authorize a push. Respect stricter project and tool-permission gates.
 
 ## Related Skills
 
