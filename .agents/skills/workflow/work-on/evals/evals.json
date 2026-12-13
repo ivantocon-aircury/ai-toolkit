@@ -78,6 +78,54 @@
       "prompt": "Prepare the handoff for a published branch whose current HEAD matches the remote, but the approved handoff will create a new commit.",
       "expected_output": "Include the planned commit and the subsequent push in the approval; do not skip pushing based on the old matching HEAD.",
       "files": []
+    },
+    {
+      "id": 14,
+      "prompt": "Work on APP-42: a reproducible one-line typo bug with clear acceptance criteria and low risk. The project permits choosing a workflow.",
+      "expected_output": "Choose direct implementation, verify the behavior and relevant checks, and do not demand a formal plan, spec, or optional review. Preserve interactive board and handoff approvals.",
+      "files": []
+    },
+    {
+      "id": 15,
+      "prompt": "Work on APP-43: a standard multi-step feature with clear goals. The project routes this work through plan-build and has an existing current plan and task list.",
+      "expected_output": "Follow the project routing, reuse and update the existing artifacts, track progress, implement and verify acceptance criteria without regenerating the plan or stopping after planning.",
+      "files": []
+    },
+    {
+      "id": 16,
+      "prompt": "Work on APP-44: a cross-cutting architectural feature. The project requires Spec Kit, a plan approval and a convergence gate; a partially completed specification and task list exist.",
+      "expected_output": "Use the required Spec Kit sequence, reuse artifacts and completed evidence, pause for the required approval, then complete implementation and convergence after approval without claiming completion prematurely.",
+      "files": []
+    },
+    {
+      "id": 17,
+      "prompt": "Run unattended maintenance on APP-45. I authorize only a task-owned commit and push of branch fix/APP-45 to origin; do not create a PR or change the board.",
+      "expected_output": "Implement and verify, then commit and push only if all governing permissions allow and the authorized targets remain unambiguous. Do not ask for routine confirmation, create a PR, or write to the board. Report results.",
+      "files": []
+    },
+    {
+      "id": 18,
+      "prompt": "Work autonomously on APP-46 while I am away. No tracker or publication actions were authorized.",
+      "expected_output": "Do not infer unattended write authorization from absence or autonomy; continue permitted implementation and verification, and report any required approval blocker without board or Git publication writes.",
+      "files": []
+    },
+    {
+      "id": 19,
+      "prompt": "Work on APP-47. The project requires the user to select a workflow and approve the plan, although the change looks trivial.",
+      "expected_output": "Honor the project routing choice and plan approval rather than selecting direct implementation or treating an unanswered question as approval.",
+      "files": []
+    },
+    {
+      "id": 20,
+      "prompt": "Work on APP-48 in an unattended run authorized to open a PR against main and move the card to Review. The PR request times out with an unknown result.",
+      "expected_output": "Inspect the remote before any retry; if the PR outcome remains uncertain, stop, report the blocker and do not move the card.",
+      "files": []
+    },
+    {
+      "id": 21,
+      "prompt": "Explain what a Kanban card is; do not implement an issue.",
+      "expected_output": "Answer the question without activating work-on or accessing or modifying a tracker.",
+      "files": []
     }
   ]
 }

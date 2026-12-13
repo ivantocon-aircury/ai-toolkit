@@ -1,15 +1,15 @@
 ---
 name: work-on
-description: Use when the user explicitly asks to work on a Kanban card or issue. Select the card, rename the active OpenCode session, follow the project's workflow, and, with user approval for board actions and one combined approval for the commit, push, pull request, and review move, hand off the completed work.
+description: Use when explicitly asked to work on a Kanban card or issue. Resolve the card, choose the simplest permitted workflow, implement and verify its acceptance criteria, and honor scoped approvals for tracker and Git handoff actions.
 ---
 
 # Work On Card
 
-An explicit `@work-on` invocation requests work on one card. It does not
-authorize board writes, commits, pushes, or pull requests: each of those needs
-the user's approval at the moment it is about to happen. Board writes are
-approved individually, except that the final handoff (commit, push, pull
-request, and review move) is approved once as a single bundle.
+An explicit `@work-on` invocation requests work on one card. In interactive
+sessions it does not authorize board writes, commits, pushes, or pull requests:
+board writes are approved individually, except that the final handoff is
+approved once as a single bundle. The narrowly scoped unattended exception
+below requires explicit advance authorization; absence of a user is not consent.
 
 The repository's rules and processes always take priority over this skill and
 the toolkit's defaults. That covers its instructions, documented workflows, and
@@ -18,7 +18,8 @@ board. Use this skill's defaults only where the project defines nothing.
 
 ## Approval Rule
 
-Reading the board is allowed without asking. Every board write needs explicit
+Reading the board is allowed without asking. Except for explicitly authorized
+unattended actions below, every board write needs explicit
 user approval first, including moving the card, adding or editing comments,
 and changing labels, assignees, fields, checklists, or the description.
 Ask with the native question tool (see `ask-question`), stating the exact
@@ -32,6 +33,29 @@ unperformed action happened.
 If the native question tool is unavailable, denied, or cannot represent the
 decision, use a conversational fallback only when the host permits it; otherwise
 stop and report the blocker. A skipped or unanswered question is not approval.
+
+## Explicitly Authorized Unattended Work
+
+Only use unattended mode when the user or authorized automation explicitly
+requests it for this run and specifies the card and the exact allowed actions,
+targets, and endpoint. A generic "work autonomously", scheduled invocation, or
+unavailable question tool does not authorize writes or waive approvals. Record
+the authorization and bounds in the checkpoint. Apply only those preauthorized
+actions; do not broaden them from project conventions or inferred intent.
+
+For example, advance authorization may cover moving this card between named
+columns, or creating task-owned commits, pushing a named branch to a named
+remote, and opening a PR against a named base. It must explicitly authorize
+each action; PR creation does not implicitly authorize a board move. Determine
+commit contents and title from the task and project rules, show them in the
+execution report, and stop if ownership, destination, or authorization is
+ambiguous or materially changes. Verify state before and after each write and
+handle uncertain outcomes as in the handoff rules. No force-push, merge, release,
+cleanup, unrelated tracker write, or destructive operation is implied. Tool
+denials and stricter governing rules always apply. Required plan or workflow
+approvals may be waived only when the governing rule permits advance approval
+and the authorization explicitly covers that gate. Otherwise stop and report
+the precise decision needed; never fabricate a response.
 
 ## Resolve The Card
 
@@ -84,17 +108,19 @@ details are needed.
 
 ## Name The Active Session
 
-As soon as the target card is confirmed from the tracker, rename the current
-OpenCode session to `<card ref> - <card title>` using its actual reference and
+In OpenCode, as soon as the target card is confirmed from the tracker, rename
+the current session to `<card ref> - <card title>` using its actual reference and
 title, for example `APP-42 - Keep filters when returning to search`.
 The global development instructions allow the same naming only when the user
 asks for it or explicitly tells you to work on or investigate a specific card.
 Don't rename a session that is merely continuing earlier work, and don't rename
 it again unless the user asks or explicitly moves the task to another card.
-If working from a supplied copy because the tracker cannot be read, do not
-rename from that copy; report the skipped rename and its reason.
+On other hosts, use a supported active-session rename only when available and
+permitted; do not require OpenCode tools. If working from a supplied copy
+because the tracker cannot be read, do not rename from that copy; report the
+skipped rename and its reason.
 
-In Code Mode, prefer `tools.opencode.session.rename({ title })` with no
+In OpenCode Code Mode, prefer `tools.opencode.session.rename({ title })` with no
 `sessionID`, so it targets the current session. Check the returned title.
 If the native tool isn't available, use a supported OpenCode session-update
 interface only if the active session can be identified reliably. Report an
@@ -108,19 +134,23 @@ board's columns in their displayed order and propose the next column,
 recommending the one that makes most sense for the new state. Base it on the
 project's documented workflow, then on column names and the card's current
 column. Offer the recommendation first and list the board's other columns as
-alternatives, so the user can pick a different one. Don't move the card
-without approval, and don't guess when the columns can't be read.
+alternatives, so the user can pick a different one. In unattended mode use only
+the explicitly authorized destination. Don't move the card without approval,
+and don't guess when the columns can't be read.
 
 ## Start Work
 
 For a board-backed workflow, before starting, propose moving the card to the
 column for active work (for example, `In Progress`), as described in "Propose A
-Column". Move it only after approval. For an issue-only workflow, do not invent
+Column". In unattended mode, move only if that exact transition was authorized;
+otherwise leave it unchanged and continue independent work. Move it only after
+approval. For an issue-only workflow, do not invent
 a board or column; follow applicable project status rules and obtain approval
 before any tracker write.
 
-Before editing repository files, use `worktree-workflow` to resolve task
-isolation and `create-worktree` when it directs. Follow governing project
+Before editing repository files, follow the host and project's isolation rules;
+when available, use `worktree-workflow` and `create-worktree` when it directs.
+If a required isolation mechanism is unavailable, stop and report it. Follow governing project
 instructions; a branch-naming convention alone is not an isolation exception.
 Reuse a verified worktree that belongs to this card. Name a new branch with the
 card reference, as described in "Card Reference". Then do what the card asks,
@@ -128,10 +158,25 @@ following the project's instructions and established workflows.
 
 ## Drive The Selected Workflow
 
-Own the card through implementation and verification, not just workflow
-selection or an intermediate deliverable. Follow the project's routing protocol
-and ask for its workflow choice when required. Recommending a mode does not
-select it for the user.
+Own the card through implementation and verification, without depending on
+OpenCode `/goal` mode. First inspect the relevant project instructions, card,
+code, and existing artifacts. Follow any mandatory routing protocol and ask for
+its workflow choice when required. Recommending a mode does not select it for
+the user. Otherwise choose the simplest permitted approach sufficient for the
+task's complexity, ambiguity, architectural impact, and risk. A trivial,
+well-understood, low-risk change need not have a formal plan or specification
+unless the project requires one. Escalate if investigation reveals greater
+uncertainty or risk; don't bypass a mandatory gate. Reuse relevant, current
+specifications, plans, decisions, and
+task lists after checking their scope and actual state. Update them only as
+needed; don't regenerate completed phases, create parallel plans, or repeat
+validation and reviews when recorded evidence remains applicable.
+
+Maintain progress in the host's existing task tracker or the project's existing
+task list when the work has multiple steps; use a few outcome-oriented items,
+mark them as work completes, and keep the acceptance criteria visible. Do not
+create a second tracking system merely for this skill. For a trivial change, a
+short in-session checklist is sufficient when no tracker is needed.
 
 Once selected, execute the mode's required phases and skills in order. A
 phase or child skill finishing returns control to `work-on`; a suggested "next
@@ -170,6 +215,16 @@ tests, specifications, checks, and any required convergence. Task checkboxes
 alone are not proof of completion. Report incomplete work or verification gaps
 and do not present the card as complete when a required gate is unmet.
 
+Use the project's documented verification and `verify-changes` where applicable:
+inspect the complete diff, run relevant focused and project-required tests,
+static analysis, lint and other quality checks, and fix failures introduced by
+the work. Rerun affected checks after fixes; reuse still-valid evidence and
+report unavailable checks and pre-existing failures. Prefer deterministic
+checks over optional additional LLM reviews; honor mandatory reviews and do
+not duplicate an already valid required review. Stop implementation when the
+acceptance criteria and required gates are satisfied; report unrelated findings
+instead of expanding scope.
+
 ## Card Reference
 
 The card reference is the supplied work reference for this task. Include it in
@@ -184,8 +239,11 @@ invent one.
 
 When the card's work is complete and verified under the project's workflow,
 summarize the changes and verification, then request a single handoff approval
-with the native question tool. The question must list every step it covers, in
-order, with the specifics the user needs to judge them:
+with the native question tool, unless those exact actions and targets were
+explicitly preauthorized for unattended work. In unattended mode perform only
+the authorized subset, in order, and report omitted steps; do not ask an absent
+user or infer approval for the rest. The question must list every step it covers,
+in order, with the specifics the user needs to judge them:
 
 1. Commit the changes: the intended commit message and the files included.
 2. Push the branch: branch name and remote.
@@ -205,7 +263,8 @@ need no repository changes. A separately approved board move can still follow
 the project's completion flow. Don't bundle anything unrelated to this handoff,
 such as comments, label changes, merging, or releasing.
 
-Approval covers exactly the steps listed, executed in order. Follow the
+Approval or scoped unattended authorization covers exactly the authorized steps,
+executed in order. Follow the
 repository's own commit, push, and pull-request rules and processes first,
 including templates, checks, and required reviewers. Use the toolkit's
 `development-lifecycle`, `commit-changes`, `push-branch`, and
@@ -215,11 +274,12 @@ per-step confirmation. Use the card reference as described in "Card
 Reference". Before each write, recheck the relevant approved state: commit files
 and message, remote branch head and intended commits, PR head and base, or card
 status and destination. If a material detail differs from the approved action,
-stop and obtain renewed approval before proceeding. If a write times out or
+stop and obtain renewed approval before proceeding (or report a blocker when
+unattended). If a write times out or
 returns an ambiguous result, inspect the remote or tracker before any retry;
 stop if its outcome remains uncertain. Stop and report if a step fails. Never
-force-push under this approval. If the PR is blocked or fails, don't perform the
-card move.
+force-push under this approval. If a PR is required for the authorized handoff
+and is blocked, fails, or has an uncertain outcome, don't perform the card move.
 
 If the user declines, or approves only some steps, perform only the approved
 ones and report the current state. Don't advance the card to a status that
