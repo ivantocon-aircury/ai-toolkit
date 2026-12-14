@@ -12,10 +12,10 @@
   //   OPENCODE_DEFAULT_MODEL  Build, normal tasks, and the researcher.
   //   OPENCODE_FAST_MODEL     Command runner (executor).
   //   OPENCODE_REVIEW_MODEL   Reviewer.
-  //   opencode service set env OPENCODE_PLAN_MODEL openai/gpt-6.1-sol
+  //   opencode service set env OPENCODE_PLAN_MODEL openai/gpt-6.2-sol
   //   opencode service set env OPENCODE_DEFAULT_MODEL openai/gpt-6.1-terra
   //   opencode service set env OPENCODE_FAST_MODEL openai/gpt-6-luna-fast#low
-  //   opencode service set env OPENCODE_REVIEW_MODEL openai/gpt-6.1-sol#high
+  //   opencode service set env OPENCODE_REVIEW_MODEL openai/gpt-6.2-sol#high
   // An unset variable becomes an empty string, and OpenCode then falls back to
   // the newest available supported model (default) or the session/parent model
   // (agents). The root default keeps no `#variant`, so the model's default

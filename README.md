@@ -343,10 +343,10 @@ build with a cheaper one:
 
 ```sh
 # GPT (personal machine)
-opencode service set env OPENCODE_PLAN_MODEL openai/gpt-6.1-sol
+opencode service set env OPENCODE_PLAN_MODEL openai/gpt-6.2-sol
 opencode service set env OPENCODE_DEFAULT_MODEL openai/gpt-6.1-terra
 opencode service set env OPENCODE_FAST_MODEL openai/gpt-6-luna-fast#low
-opencode service set env OPENCODE_REVIEW_MODEL openai/gpt-6.1-sol#high
+opencode service set env OPENCODE_REVIEW_MODEL openai/gpt-6.2-sol#high
 
 # Claude (work machine, via the Claude Code integration)
 opencode service set env OPENCODE_PLAN_MODEL claude-agent/opus
@@ -504,11 +504,11 @@ Subagents also have guardrails beyond their prompts:
 
 | Agent | Model | Reasoning effort |
 | --- | --- | --- |
-| Plan | `OPENCODE_PLAN_MODEL`, e.g. Claude Opus 5.5 via Claude Code (`claude-agent/opus`) or GPT-6.1 Sol (`openai/gpt-6.1-sol`) | From the variant in the value, else model default |
+| Plan | `OPENCODE_PLAN_MODEL`, e.g. Claude Opus 5.5 via Claude Code (`claude-agent/opus`) or GPT-6.2 Sol (`openai/gpt-6.2-sol`) | From the variant in the value, else model default |
 | Build | `OPENCODE_DEFAULT_MODEL`, e.g. Claude Sonnet 5.5 via Claude Code (`claude-agent/sonnet`) or GPT-6.1 Terra (`openai/gpt-6.1-terra`) | Model default |
 | Executor | `OPENCODE_FAST_MODEL`, e.g. GPT-6 Luna Fast | From the variant in the value, else model default |
 | Researcher | `OPENCODE_DEFAULT_MODEL`, same as Build | Model default |
-| Reviewer | `OPENCODE_REVIEW_MODEL`, e.g. GPT-6.1 Sol | From the variant in the value, e.g. High |
+| Reviewer | `OPENCODE_REVIEW_MODEL`, e.g. GPT-6.2 Sol | From the variant in the value, e.g. High |
 
 These are the profile's configured choices, not an automatic complexity router.
 Use `/models` to select an available session model and the session controls to
