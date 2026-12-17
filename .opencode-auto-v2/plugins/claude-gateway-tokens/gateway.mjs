@@ -72,34 +72,25 @@ export function parseConfig(text) {
   if (auth !== "bearer" && auth !== "x-api-key") return fail('"auth" must be "bearer" or "x-api-key".')
   if (!Array.isArray(raw.projects)) return fail('"projects" must be a list.')
 
-  const projects = []
+  const byPath = new Map()
   for (const [index, entry] of raw.projects.entries()) {
     const label = `projects[${index}]`
     if (typeof entry !== "object" || entry === null) return fail(`${label} must be an object.`)
-    for (const key of Object.keys(entry)) {
-      if (key !== "path" && key !== "tokenEnv") return fail(`${label} has an unknown field "${key}".`)
-    }
     if (typeof entry.tokenEnv !== "string" || !ENV_NAME.test(entry.tokenEnv)) {
       return fail(`${label}.tokenEnv must be an environment variable name.`)
     }
     if (typeof entry.path !== "string" || entry.path === "") return fail(`${label}.path must be a directory path.`)
     const expanded = expandHome(entry.path)
     if (!isAbsolute(expanded)) return fail(`${label}.path must be absolute or start with ~/.`)
-    // Paths are resolved again on every request (see tokenEnvFor), so a directory or symlink created after the file was
-    // read still matches. This only detects duplicates.
-    if (projects.some((other) => normalizePath(other.path) === normalizePath(expanded))) {
-      return fail(`${label}.path duplicates another project entry.`)
-    }
-    projects.push({ path: expanded, tokenEnv: entry.tokenEnv })
-  }
-  if (raw.defaultTokenEnv !== undefined && projects.some((entry) => entry.tokenEnv === raw.defaultTokenEnv)) {
-    return fail('"defaultTokenEnv" must differ from every project tokenEnv, or unmapped projects would use that project\'s token.')
+    const key = normalizePath(expanded)
+    if (byPath.has(key)) return fail(`${label}.path duplicates another project entry.`)
+    byPath.set(key, entry.tokenEnv)
   }
   if (raw.defaultTokenEnv !== undefined && (typeof raw.defaultTokenEnv !== "string" || !ENV_NAME.test(raw.defaultTokenEnv))) {
     return fail('"defaultTokenEnv" must be an environment variable name.')
   }
   if (raw.enabled !== undefined && typeof raw.enabled !== "boolean") return fail('"enabled" must be true or false.')
-  return { ok: true, config: { providerID, ...gateway, auth, enabled: raw.enabled !== false, defaultTokenEnv: raw.defaultTokenEnv, projects } }
+  return { ok: true, config: { providerID, ...gateway, auth, enabled: raw.enabled !== false, defaultTokenEnv: raw.defaultTokenEnv, byPath } }
 }
 
 // Re-reads the file only when it changes, so edits apply to the next request without a restart.
@@ -144,9 +135,7 @@ export function destinationAllowed(config, requestURL) {
 
 export function tokenEnvFor(config, project) {
   // The default applies only to projects with no entry. A mapped project never falls back to it.
-  const wanted = normalizePath(project.canonical)
-  const entry = config.projects.find((candidate) => normalizePath(candidate.path) === wanted)
-  return entry?.tokenEnv ?? config.defaultTokenEnv
+  return config.byPath.get(normalizePath(project.canonical)) ?? config.defaultTokenEnv
 }
 
 function refusal(status, type, message) {
