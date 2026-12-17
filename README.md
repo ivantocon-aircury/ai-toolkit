@@ -406,6 +406,12 @@ opencode service start
   `settings.authToken` on that model under `providers.claude-agent.models` in
   `opencode.jsonc`; model settings override the provider's.
 
+Claude Agent uses one token for the whole server. To use a different gateway
+token for each project, with the same gateway and models, see
+[Per-project Claude gateway tokens](docs/claude-gateway-tokens.md). That
+plugin needs a native Anthropic provider for the gateway instead of
+`claude-agent`.
+
 ### Temporary files
 
 Agent temporary files belong under `/tmp/opencode`. The profile allows that
@@ -592,7 +598,9 @@ still require reported, targeted recovery outside the adapter.
 No implementation, commit, or PR completion implicitly authorizes cleanup.
 
 Run adapter checks with
-`node --test .opencode-auto-v2/tests/task-worktrees.test.mjs`.
+`node --test .opencode-auto-v2/tests/task-worktrees.test.mjs`. The gateway token
+plugin has its own checks:
+`node --test .opencode-auto-v2/tests/claude-gateway-tokens.test.mjs`.
 
 ### Project Knowledge
 
