@@ -6,7 +6,8 @@ are shared; only the token changes. It needs OpenCode v2 and no change in any
 project repository.
 
 Requests go only to the gateway you configure, and a project without a token is
-refused instead of falling back to another project's token. Worktrees, moved
+refused instead of falling back to another project's token, unless you set an
+explicit `defaultTokenEnv`. Worktrees, moved
 sessions, subagents, titles, and compaction use the token of their project.
 
 ## Requirements
@@ -75,6 +76,7 @@ not touch it.
 | `auth` | `bearer` (default) or `x-api-key`. |
 | `projects[].path` | The project's main checkout. Its worktrees match it too. |
 | `projects[].tokenEnv` | Environment variable that holds the token. |
+| `defaultTokenEnv` | Optional. Variable holding a token for projects that have no entry. Without it, unmapped projects are refused. A mapped project whose variable is unset is still refused, never given the default. |
 | `enabled` | Optional. `false` pauses the plugin. |
 
 Changes to the mappings apply to the next request. After creating the file
