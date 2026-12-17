@@ -86,8 +86,11 @@ export function parseConfig(text) {
     if (byPath.has(key)) return fail(`${label}.path duplicates another project entry.`)
     byPath.set(key, entry.tokenEnv)
   }
+  if (raw.defaultTokenEnv !== undefined && (typeof raw.defaultTokenEnv !== "string" || !ENV_NAME.test(raw.defaultTokenEnv))) {
+    return fail('"defaultTokenEnv" must be an environment variable name.')
+  }
   if (raw.enabled !== undefined && typeof raw.enabled !== "boolean") return fail('"enabled" must be true or false.')
-  return { ok: true, config: { providerID, ...gateway, auth, enabled: raw.enabled !== false, byPath } }
+  return { ok: true, config: { providerID, ...gateway, auth, enabled: raw.enabled !== false, defaultTokenEnv: raw.defaultTokenEnv, byPath } }
 }
 
 // Re-reads the file only when it changes, so edits apply to the next request without a restart.
@@ -131,7 +134,8 @@ export function destinationAllowed(config, requestURL) {
 }
 
 export function tokenEnvFor(config, project) {
-  return config.byPath.get(normalizePath(project.canonical))
+  // The default applies only to projects with no entry. A mapped project never falls back to it.
+  return config.byPath.get(normalizePath(project.canonical)) ?? config.defaultTokenEnv
 }
 
 function refusal(status, type, message) {

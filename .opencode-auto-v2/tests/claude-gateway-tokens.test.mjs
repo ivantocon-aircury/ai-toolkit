@@ -206,6 +206,23 @@ test("an unmapped project is blocked and never receives another project's token"
   assert.equal(event.request.headers.has("x-api-key"), false)
 })
 
+test("defaultTokenEnv covers unmapped projects only, and a mapped project never falls back to it", async (t) => {
+  const root = await sandbox(t)
+  const path = await writeConfig(root, baseConfig(root, { defaultTokenEnv: "CLAUDE_TOKEN_DEFAULT" }))
+  const env = { ...ENV, CLAUDE_TOKEN_DEFAULT: "default-secret-token-0003" }
+  const other = await load({ path, env, project: project("prj_o", join(root, "other")), sessions: { ses_1: "prj_o" } })
+  assert.equal(bearer(await other.send()), "Bearer default-secret-token-0003")
+  const mapped = await load({ path, env, project: project("prj_w", join(root, "whizz")), sessions: { ses_1: "prj_w" } })
+  assert.equal(bearer(await mapped.send()), `Bearer ${WHIZZ_TOKEN}`)
+  const { CLAUDE_TOKEN_WHIZZ: _, ...withoutWhizz } = env
+  const unset = await load({ path, env: withoutWhizz, project: project("prj_w", join(root, "whizz")), sessions: { ses_1: "prj_w" } })
+  const event = await unset.send()
+  assert.match((await refusal(event)).message, /CLAUDE_TOKEN_WHIZZ is not set/)
+  assert.equal(event.request.headers.has("authorization"), false)
+  const missingDefault = await load({ path, env: ENV, project: project("prj_o", join(root, "other")), sessions: { ses_1: "prj_o" } })
+  assert.match((await refusal(await missingDefault.send())).message, /CLAUDE_TOKEN_DEFAULT is not set/)
+})
+
 test("a missing or malformed token is blocked with a message that names only the variable", async (t) => {
   const root = await sandbox(t)
   const path = await writeConfig(root, baseConfig(root))
@@ -351,6 +368,8 @@ test("configuration validation", () => {
     { providerID: "p", gateway: GATEWAY, projects: [{ path: "/work/a", tokenEnv: "not a name" }] },
     { providerID: "p", gateway: GATEWAY, projects: [{ path: "/work/a", tokenEnv: "A" }, { path: "/work/a/", tokenEnv: "B" }] },
   ]
+  bad.push({ providerID: "p", gateway: GATEWAY, projects: [], defaultTokenEnv: "not a name" })
+  assert.ok(ok({ providerID: "p", gateway: GATEWAY, projects: [], defaultTokenEnv: "TOKEN_D" }).ok)
   for (const value of bad) assert.equal(ok(value).ok, false, JSON.stringify(value))
   assert.equal(parseConfig("[]").ok, false)
 })
