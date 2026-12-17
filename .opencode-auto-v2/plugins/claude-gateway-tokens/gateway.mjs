@@ -2,18 +2,19 @@ import { readFileSync, realpathSync } from "node:fs"
 import { homedir } from "node:os"
 import { isAbsolute, join, resolve } from "node:path"
 
-// Per-project credentials for one Claude gateway provider.
+// Per-project gateway credentials for the Claude Agent provider.
 //
-// The plugin hooks `http.request` for the configured provider only. For each request it checks the destination,
-// identifies the session's project, reads that project's token from the process environment and sets it on that one
-// request. Nothing is written to the environment, configuration, storage, or logs. See docs/claude-gateway-tokens.md.
+// Claude Code makes the API calls, so OpenCode's request hooks never see them. Instead, each location (a project
+// directory or one of its worktrees) gets its own provider settings, and OpenCode passes `settings.baseURL` and
+// `settings.authToken` to Claude Code as ANTHROPIC_BASE_URL and ANTHROPIC_AUTH_TOKEN for that location only.
+// The token is read from the process environment and never written back to it. See docs/claude-gateway-tokens.md.
 
 export const PLUGIN_ID = "toolkit.claude-gateway-tokens"
+export const PROVIDER_ID = "claude-agent"
 const ENV_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/
-// Visible ASCII only. Rejecting anything else keeps a bad value from ever reaching a header error message.
+// Visible ASCII only: the token ends up in an HTTP header inside Claude Code.
 const TOKEN_VALUE = /^[\x21-\x7e]+$/
 const LOOPBACK = new Set(["localhost", "127.0.0.1", "[::1]"])
-const CREDENTIAL_HEADERS = ["authorization", "x-api-key"]
 
 export function configPath(env = process.env) {
   if (env.OPENCODE_CLAUDE_GATEWAY_CONFIG) return resolve(env.OPENCODE_CLAUDE_GATEWAY_CONFIG)
@@ -37,7 +38,7 @@ export function normalizePath(path) {
 }
 
 function parseGateway(value) {
-  if (typeof value !== "string" || value === "") return { error: '"gateway" must be the gateway URL or origin.' }
+  if (typeof value !== "string" || value === "") return { error: '"gateway" must be the gateway URL.' }
   let url
   try {
     url = new URL(value)
@@ -49,10 +50,10 @@ function parseGateway(value) {
   const secure = url.protocol === "https:"
   const loopback = url.protocol === "http:" && LOOPBACK.has(url.hostname)
   if (!secure && !loopback) return { error: '"gateway" must use https (http is allowed only for localhost).' }
-  return { origin: url.origin, pathPrefix: url.pathname.replace(/\/+$/, "") }
+  return { baseURL: `${url.origin}${url.pathname.replace(/\/+$/, "")}` }
 }
 
-// Returns { ok: true, config } or { ok: false, providerID?, error }. Errors never include file contents.
+// Returns { ok: true, config } or { ok: false, error }. Errors never include file contents.
 export function parseConfig(text) {
   let raw
   try {
@@ -63,42 +64,42 @@ export function parseConfig(text) {
   if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
     return { ok: false, error: "The file must contain a JSON object." }
   }
-  const providerID = typeof raw.providerID === "string" && raw.providerID !== "" ? raw.providerID : undefined
-  const fail = (error) => ({ ok: false, providerID, error })
-  if (providerID === undefined) return fail('"providerID" must be the gateway provider ID.')
+  const fail = (error) => ({ ok: false, error })
   const gateway = parseGateway(raw.gateway)
   if (gateway.error) return fail(gateway.error)
-  const auth = raw.auth ?? "bearer"
-  if (auth !== "bearer" && auth !== "x-api-key") return fail('"auth" must be "bearer" or "x-api-key".')
+  const unmapped = raw.unmapped ?? "block"
+  if (unmapped !== "block" && unmapped !== "default") return fail('"unmapped" must be "block" or "default".')
+  if (raw.enabled !== undefined && typeof raw.enabled !== "boolean") return fail('"enabled" must be true or false.')
   if (!Array.isArray(raw.projects)) return fail('"projects" must be a list.')
 
-  const byPath = new Map()
+  const projects = []
   for (const [index, entry] of raw.projects.entries()) {
     const label = `projects[${index}]`
     if (typeof entry !== "object" || entry === null) return fail(`${label} must be an object.`)
+    for (const key of Object.keys(entry)) {
+      if (key !== "path" && key !== "tokenEnv") return fail(`${label} has an unknown field "${key}".`)
+    }
     if (typeof entry.tokenEnv !== "string" || !ENV_NAME.test(entry.tokenEnv)) {
       return fail(`${label}.tokenEnv must be an environment variable name.`)
     }
     if (typeof entry.path !== "string" || entry.path === "") return fail(`${label}.path must be a directory path.`)
     const expanded = expandHome(entry.path)
     if (!isAbsolute(expanded)) return fail(`${label}.path must be absolute or start with ~/.`)
-    const key = normalizePath(expanded)
-    if (byPath.has(key)) return fail(`${label}.path duplicates another project entry.`)
-    byPath.set(key, entry.tokenEnv)
+    if (projects.some((other) => normalizePath(other.path) === normalizePath(expanded))) {
+      return fail(`${label}.path duplicates another project entry.`)
+    }
+    projects.push({ path: expanded, tokenEnv: entry.tokenEnv })
   }
-  if (raw.enabled !== undefined && typeof raw.enabled !== "boolean") return fail('"enabled" must be true or false.')
-  return { ok: true, config: { providerID, ...gateway, auth, enabled: raw.enabled !== false, byPath } }
+  return { ok: true, config: { baseURL: gateway.baseURL, unmapped, enabled: raw.enabled !== false, projects } }
 }
 
-// Re-reads the file only when it changes, so edits apply to the next request without a restart.
+// The file is tiny, so it is read whenever the plugin asks and cached by content.
 export function createConfigSource(path) {
   let cachedText
   let parsed
   return {
     path,
     read() {
-      // The file is tiny, so it is read on every request and cached by content. Timestamps are not trusted: a
-      // same-size edit within the clock resolution would otherwise keep the old mapping.
       let text
       try {
         text = readFileSync(path, "utf8")
@@ -111,112 +112,135 @@ export function createConfigSource(path) {
         parsed = parseConfig(text)
         cachedText = text
       }
-      return parsed.ok
-        ? { state: "ok", config: parsed.config }
-        : { state: "invalid", providerID: parsed.providerID, error: parsed.error }
+      return parsed.ok ? { state: "ok", config: parsed.config } : { state: "invalid", error: parsed.error }
     },
   }
 }
 
-export function destinationAllowed(config, requestURL) {
-  let url
-  try {
-    url = new URL(requestURL)
-  } catch {
-    return false
+// What to do for one project: apply a token, leave Claude Agent as configured, or disable its models.
+export function decide({ read, seen, project, env }) {
+  if (read.state === "absent") {
+    // A file that was there once and vanished (for example during an editor save) must not silently change who pays.
+    return seen ? { action: "block", reason: "claude-gateway.json is missing." } : { action: "leave" }
   }
-  if (url.origin !== config.origin) return false
-  if (config.pathPrefix === "") return true
-  return url.pathname === config.pathPrefix || url.pathname.startsWith(`${config.pathPrefix}/`)
+  if (read.state === "invalid") return { action: "block", reason: `claude-gateway.json is invalid: ${read.error}` }
+  const { config } = read
+  if (!config.enabled) return { action: "leave" }
+  const wanted = normalizePath(project.canonical)
+  const entry = config.projects.find((candidate) => normalizePath(candidate.path) === wanted)
+  if (entry === undefined) {
+    return config.unmapped === "default"
+      ? { action: "leave" }
+      : { action: "block", reason: `No Claude gateway token is configured for project ${project.canonical}.` }
+  }
+  const token = Object.hasOwn(env, entry.tokenEnv) ? env[entry.tokenEnv] : undefined
+  if (token === undefined || token === "") {
+    return { action: "block", reason: `${entry.tokenEnv} is not set for project ${project.canonical}.` }
+  }
+  if (!TOKEN_VALUE.test(token)) {
+    return { action: "block", reason: `${entry.tokenEnv} contains characters that are not valid in a header.` }
+  }
+  // Claude Code receives the service environment too. An inherited API key would be sent next to the project's token.
+  if (env.ANTHROPIC_API_KEY) {
+    return { action: "block", reason: "ANTHROPIC_API_KEY is set in the service environment and would be sent with the project token. Unset it." }
+  }
+  return { action: "apply", baseURL: config.baseURL, token }
 }
 
-export function tokenEnvFor(config, project) {
-  return config.byPath.get(normalizePath(project.canonical))
+// A loopback port nothing listens on. A blocked project's models point here with a dummy token, so every path that
+// reaches Claude Code fails closed, including ones that never look at whether the model is enabled.
+export const SINK = "http://127.0.0.1:9"
+
+// What the plugin writes into every Claude Agent model's settings.
+export function connectionFor(state) {
+  if (state.action === "apply") return { baseURL: state.baseURL, authToken: state.token }
+  return { baseURL: SINK, authToken: "blocked-by-toolkit" }
 }
 
-function refusal(status, type, message) {
-  return new Response(JSON.stringify({ type: "error", error: { type, message: `[claude-gateway-tokens] ${message}` } }), {
-    status,
-    headers: { "content-type": "application/json" },
-  })
-}
-
-function stripCredentials(headers) {
-  for (const name of CREDENTIAL_HEADERS) headers.delete(name)
-}
-
-// Answering with a response instead of throwing keeps the failure readable: session hooks have no error channel, and a
-// thrown error would surface as an internal defect. The request is never sent.
-function block(event, response) {
-  stripCredentials(event.request.headers)
-  event.response = response
+// The settings OpenCode will really give Claude Code, after every config overlay, variant and model override.
+function matches(options, state) {
+  const expected = connectionFor(state)
+  // A configured apiKey would travel next to the token as ANTHROPIC_API_KEY.
+  return options?.baseURL === expected.baseURL && options?.authToken === expected.authToken && options?.apiKey === undefined
 }
 
 export async function setup(ctx, deps = {}) {
   const env = deps.env ?? process.env
   const source = deps.source ?? createConfigSource(configPath(env))
-  const initial = source.read()
-  if (initial.state === "absent") return
-  if (initial.state === "invalid" && initial.providerID === undefined) {
-    console.warn(`[${PLUGIN_ID}] ${source.path} is ignored: ${initial.error}`)
-    return
-  }
-  if (initial.state === "invalid") console.warn(`[${PLUGIN_ID}] ${source.path} is invalid; gateway requests are blocked: ${initial.error}`)
-
   const project = ctx.location.project
-  const providerID = initial.state === "ok" ? initial.config.providerID : initial.providerID
+  const warned = new Set()
+  // A non-secret marker that a mapping file has existed, kept across restarts and new locations, so that a deleted file
+  // blocks instead of silently using the service's own credentials.
+  let seen = (await ctx.storage.get("configured")) === true
 
-  const registration = await ctx.session.hook(
-    "http.request",
-    async (event) => {
-      const current = source.read()
-      // Once loaded, a missing file fails closed: the provider's own credential must never be used by accident,
-      // for example during an editor save that briefly deletes the file. Pause with "enabled": false instead.
-      if (current.state === "absent") {
-        return block(event, refusal(401, "authentication_error", `${source.path} is missing, so no credential was attached.`))
-      }
-      if (current.state === "ok" && current.config.enabled === false) return
-      // The hook's provider scope was fixed when the plugin loaded. If the file now names another provider, this one
-      // is no longer the gateway and is left alone.
-      const named = current.state === "ok" ? current.config.providerID : current.providerID
-      if (named !== undefined && named !== event.model.providerID) return
-      if (current.state === "invalid") {
-        return block(event, refusal(401, "authentication_error", `${source.path} is invalid: ${current.error}`))
-      }
-      const config = current.config
+  const evaluate = () => {
+    const read = source.read()
+    if (read.state !== "absent" && !seen) {
+      seen = true
+      void Promise.resolve(ctx.storage.set("configured", true)).catch(() => {})
+    }
+    return decide({ read, seen, project, env })
+  }
+  const same = (a, b) => a.action === b.action && a.reason === b.reason && a.baseURL === b.baseURL && a.token === b.token
+  let state = evaluate()
 
-      if (!destinationAllowed(config, event.request.url)) {
-        return block(event, refusal(403, "permission_error", "The request destination is not the configured gateway, so no credential was attached."))
-      }
+  const warn = (reason) => {
+    if (warned.has(reason)) return
+    warned.add(reason)
+    console.warn(`[${PLUGIN_ID}] Claude Agent is unavailable in this project. ${reason}`)
+  }
 
-      let session
-      try {
-        session = await ctx.session.get({ sessionID: event.sessionID })
-      } catch {
-        return block(event, refusal(401, "authentication_error", "The session's project could not be verified, so no credential was attached."))
-      }
-      if (session.projectID !== project.id) {
-        return block(event, refusal(401, "authentication_error", "The session does not belong to the project this request was prepared for, so no credential was attached."))
-      }
+  // The token goes into each model's settings, not the provider's: model settings are merged over the provider's, and
+  // the provider-level paths that start Claude Code on their own (login check, web search) never see a project token.
+  await ctx.model.transform((editor) => {
+    if (state.action === "leave" || !editor.provider.get(PROVIDER_ID)) return
+    if (state.action === "block") warn(state.reason)
+    const connection = connectionFor(state)
+    for (const id of editor.list(PROVIDER_ID).map((model) => model.id)) {
+      editor.update(PROVIDER_ID, id, (model) => {
+        model.settings = { ...model.settings, ...connection }
+        // Disabled, not removed: a later config overlay would re-create a removed model, and a disabled model gives the
+        // clear "Model unavailable" message.
+        if (state.action === "block") model.enabled = false
+      })
+    }
+  })
 
-      const where = project.canonical
-      const tokenEnv = tokenEnvFor(config, project)
-      if (tokenEnv === undefined) {
-        return block(event, refusal(401, "authentication_error", `No Claude gateway token is configured for project ${where}. Add it to ${source.path}.`))
-      }
-      const token = Object.hasOwn(env, tokenEnv) ? env[tokenEnv] : undefined
-      if (token === undefined || token === "") {
-        return block(event, refusal(401, "authentication_error", `${tokenEnv} is not set for project ${where}. Register it with: opencode service set env ${tokenEnv} <token>, then restart the service.`))
-      }
-      if (!TOKEN_VALUE.test(token)) {
-        return block(event, refusal(401, "authentication_error", `${tokenEnv} contains characters that are not valid in a header.`))
-      }
-
-      stripCredentials(event.request.headers)
-      if (config.auth === "bearer") event.request.headers.set("authorization", `Bearer ${token}`)
-      else event.request.headers.set("x-api-key", token)
+  // The last line of defense, and the one that sees the final merged options. A later overlay, a variant, a model
+  // override, a re-enabled model or a plain `generate.text` call cannot send the token elsewhere or use another one.
+  const guard = await ctx.aisdk.hook(
+    "sdk",
+    (event) => {
+      if (state.action === "leave" || matches(event.options, state)) return
+      warn("Claude Agent settings from another config override the gateway or token for this project.")
+      event.sdk = undefined
     },
-    { providerID },
+    { providerID: PROVIDER_ID },
   )
-  return () => registration.dispose()
+
+  // Edits to the mapping apply on the next prompt, without a restart. One refresh at a time, and the decision is only
+  // kept once the registry has been rebuilt, so a failed reload is retried by the next prompt.
+  let pending
+  const refresh = async () => {
+    const next = evaluate()
+    if (same(state, next)) return
+    const previous = state
+    state = next
+    try {
+      await ctx.model.reload()
+    } catch (error) {
+      state = previous
+      throw error
+    }
+  }
+  const prompt = await ctx.session.hook("prompt", async () => {
+    pending ??= refresh().finally(() => {
+      pending = undefined
+    })
+    await pending
+  })
+  return async () => {
+    await prompt.dispose()
+    await guard.dispose()
+  }
 }

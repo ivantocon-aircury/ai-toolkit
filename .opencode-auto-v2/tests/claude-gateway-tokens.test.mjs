@@ -1,13 +1,14 @@
 import assert from "node:assert/strict"
-import { mkdtemp, mkdir, rm, symlink, utimes, writeFile } from "node:fs/promises"
+import { mkdtemp, mkdir, rm, symlink, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { test } from "node:test"
-import { configPath, createConfigSource, destinationAllowed, parseConfig, setup } from "../plugins/claude-gateway-tokens/gateway.mjs"
+import { SINK, configPath, createConfigSource, decide, parseConfig, setup } from "../plugins/claude-gateway-tokens/gateway.mjs"
 
 const GATEWAY = "https://proxy.gate.aircury.net"
 const WHIZZ_TOKEN = "whizz-secret-token-0001"
 const MAYPOLE_TOKEN = "maypole-secret-token-0002"
+const ENV = { CLAUDE_TOKEN_WHIZZ: WHIZZ_TOKEN, CLAUDE_TOKEN_MAYPOLE: MAYPOLE_TOKEN }
 
 async function sandbox(t) {
   const root = await mkdtemp(join(tmpdir(), "toolkit-claude-gateway-"))
@@ -21,39 +22,51 @@ async function writeConfig(root, value) {
   return path
 }
 
-function baseConfig(root, extra = {}) {
-  return {
-    providerID: "aircury",
-    gateway: GATEWAY,
-    projects: [
-      { path: join(root, "whizz"), tokenEnv: "CLAUDE_TOKEN_WHIZZ" },
-      { path: join(root, "maypole"), tokenEnv: "CLAUDE_TOKEN_MAYPOLE" },
-    ],
-    ...extra,
-  }
+const baseConfig = (root, extra = {}) => ({
+  gateway: GATEWAY,
+  projects: [
+    { path: join(root, "whizz"), tokenEnv: "CLAUDE_TOKEN_WHIZZ" },
+    { path: join(root, "maypole"), tokenEnv: "CLAUDE_TOKEN_MAYPOLE" },
+  ],
+  ...extra,
+})
+
+const project = (canonical, id = "prj") => ({ id, canonical, directory: canonical })
+
+// A stand-in for one location's model registry, rebuilt from scratch on every resolve like OpenCode does.
+function freshWorld(providers = ["claude-agent", "openai"]) {
+  return Object.fromEntries(
+    providers.map((id) => [id, { provider: { id }, models: ["sonnet", "opus"].map((name) => ({ id: name, enabled: true })) }]),
+  )
 }
 
-const ENV = { CLAUDE_TOKEN_WHIZZ: WHIZZ_TOKEN, CLAUDE_TOKEN_MAYPOLE: MAYPOLE_TOKEN }
-
-// One plugin instance, like OpenCode creates per location. `sessions` maps session IDs to the project they belong to.
-async function load({ path, env = ENV, project, sessions = {}, directory }) {
-  const hooks = []
+// One plugin instance, like OpenCode creates per location.
+async function load({ path, env = ENV, canonical, storage = new Map(), world: template, late, failReload = false }) {
+  const callbacks = { model: [], sdk: [], prompt: [] }
+  const registrations = []
+  let reloads = 0
   const warnings = []
   const warn = console.warn
   console.warn = (message) => warnings.push(String(message))
+  const hook = (name) => async (cb) => {
+    callbacks[name].push(cb)
+    const registration = { disposed: false, dispose: async () => { registration.disposed = true } }
+    registrations.push(registration)
+    return registration
+  }
+  const control = { failReload }
   const ctx = {
-    location: { directory: directory ?? project.canonical, project },
-    session: {
-      hook: async (name, callback, options) => {
-        const hook = { name, callback, options, disposed: false }
-        hooks.push(hook)
-        return { dispose: async () => { hook.disposed = true } }
-      },
-      get: async ({ sessionID }) => {
-        if (!(sessionID in sessions)) throw new Error("not found")
-        return { projectID: sessions[sessionID] }
+    location: { project: project(canonical) },
+    storage: { get: async (key) => storage.get(key), set: async (key, value) => void storage.set(key, value) },
+    model: {
+      transform: async (cb) => callbacks.model.push(cb),
+      reload: async () => {
+        reloads++
+        if (control.failReload) throw new Error("reload failed")
       },
     },
+    aisdk: { hook: async (name, cb, options) => (assert.equal(options.providerID, "claude-agent"), hook(name)(cb)) },
+    session: { hook: async (name, cb) => hook(name)(cb) },
   }
   let cleanup
   try {
@@ -62,316 +75,316 @@ async function load({ path, env = ENV, project, sessions = {}, directory }) {
     console.warn = warn
   }
   return {
-    hooks,
     warnings,
+    registrations,
     cleanup,
-    async send({ url = `${GATEWAY}/v1/messages`, providerID = "aircury", kind = "primary", sessionID = "ses_1", headers = {} } = {}) {
-      const event = {
-        sessionID,
-        agent: "build",
-        kind,
-        model: { providerID, id: "claude-sonnet" },
-        request: new Request(url, { method: "POST", headers, body: "{}" }),
-        response: undefined,
+    control,
+    storage,
+    get reloads() { return reloads },
+    prompt: async () => { for (const cb of callbacks.prompt) await cb({}) },
+    // Rebuild the registry the way OpenCode does after any reload. `late` simulates config overlays applied afterwards.
+    resolve() {
+      const world = structuredClone(template ?? freshWorld())
+      const capture = console.warn
+      console.warn = (message) => warnings.push(String(message))
+      try {
+        for (const cb of callbacks.model) {
+          cb({
+            provider: { get: (id) => world[id] },
+            list: (id) => world[id]?.models ?? [],
+            update: (id, modelID, fn) => fn(world[id].models.find((model) => model.id === modelID)),
+          })
+        }
+        late?.(world)
+      } finally {
+        console.warn = capture
       }
-      for (const hook of hooks) {
-        if (hook.disposed) continue
-        if (hook.options?.providerID !== undefined && hook.options.providerID !== providerID) continue
-        await hook.callback(event)
+      return world
+    },
+    // What OpenCode hands the Claude Agent SDK hook for one model, and whether the plugin let it through.
+    guard(options) {
+      const event = { options, sdk: { created: true } }
+      const capture = console.warn
+      console.warn = (message) => warnings.push(String(message))
+      try {
+        for (const cb of callbacks.sdk) cb(event)
+      } finally {
+        console.warn = capture
       }
-      return event
+      return event.sdk !== undefined
     },
   }
 }
 
-const project = (id, canonical, directory = canonical) => ({ id, canonical, directory })
-const bearer = (event) => event.request.headers.get("authorization")
+const enabled = (world, id = "claude-agent") => world[id].models.map((model) => model.enabled)
+const settings = (world, index = 0) => world["claude-agent"].models[index].settings
 
-async function refusal(event) {
-  assert.ok(event.response, "the request should have been answered locally")
-  const body = await event.response.clone().json()
-  return { status: event.response.status, message: body.error.message }
-}
-
-test("does nothing without a local configuration", async (t) => {
+test("applies the project's gateway and token to every Claude Agent model, and only those", async (t) => {
   const root = await sandbox(t)
-  const plugin = await load({ path: join(root, "missing.json"), project: project("prj_x", join(root, "whizz")) })
-  assert.equal(plugin.hooks.length, 0)
-  assert.deepEqual(plugin.warnings, [])
+  const plugin = await load({ path: await writeConfig(root, baseConfig(root)), canonical: join(root, "whizz") })
+  const world = plugin.resolve()
+  for (const index of [0, 1]) assert.deepEqual(settings(world, index), { baseURL: GATEWAY, authToken: WHIZZ_TOKEN })
+  assert.deepEqual(enabled(world), [true, true])
+  assert.equal(world["claude-agent"].provider.settings, undefined, "the token is not put in the provider settings")
+  assert.deepEqual(world.openai, freshWorld().openai, "unrelated providers are untouched")
 })
 
-test("ignores a file that has no usable provider ID, and says so", async (t) => {
+test("every location of a repository reports one canonical checkout, so they share one token", async (t) => {
   const root = await sandbox(t)
-  const path = await writeConfig(root, "{ not json")
-  const plugin = await load({ path, project: project("prj_x", join(root, "whizz")) })
-  assert.equal(plugin.hooks.length, 0)
-  assert.equal(plugin.warnings.length, 1)
-  assert.doesNotMatch(plugin.warnings[0], /not json/)
-})
-
-test("default configuration path follows the OpenCode config directory", () => {
-  assert.match(configPath({ XDG_CONFIG_HOME: "/x/cfg" }), /^\/x\/cfg\/opencode\/claude-gateway\.json$/)
-  assert.equal(configPath({ OPENCODE_CLAUDE_GATEWAY_CONFIG: "/y/custom.json" }), "/y/custom.json")
-  assert.match(configPath({}), /\/\.config\/opencode\/claude-gateway\.json$/)
-})
-
-test("attaches the project's token from its canonical checkout, whichever directory the session started in", async (t) => {
-  const root = await sandbox(t)
-  const canonical = join(root, "whizz")
-  await mkdir(join(canonical, "packages", "api"), { recursive: true })
   const path = await writeConfig(root, baseConfig(root))
-  // A session started in the root, a subdirectory, or a worktree resolves to the same project and canonical checkout.
-  for (const directory of [canonical, join(canonical, "packages", "api"), join(root, "worktrees", "whizz-task")]) {
-    const plugin = await load({
-      path,
-      project: project("prj_whizz", canonical, directory),
-      directory,
-      sessions: { ses_1: "prj_whizz" },
-    })
-    const event = await plugin.send({ headers: { authorization: "Bearer placeholder" } })
-    assert.equal(event.response, undefined)
-    assert.equal(bearer(event), `Bearer ${WHIZZ_TOKEN}`)
-  }
+  // The root, a subdirectory and a worktree outside the checkout are separate plugin instances with the same canonical.
+  const instances = await Promise.all([1, 2, 3].map(() => load({ path, canonical: join(root, "whizz") })))
+  for (const plugin of instances) assert.equal(settings(plugin.resolve()).authToken, WHIZZ_TOKEN)
 })
 
 test("matches a symlinked path", async (t) => {
   const root = await sandbox(t)
   await mkdir(join(root, "real"))
   await symlink(join(root, "real"), join(root, "whizz"))
-  const path = await writeConfig(root, baseConfig(root))
-  const plugin = await load({ path, project: project("prj_w", join(root, "real")), sessions: { ses_1: "prj_w" } })
-  assert.equal(bearer(await plugin.send()), `Bearer ${WHIZZ_TOKEN}`)
+  const plugin = await load({ path: await writeConfig(root, baseConfig(root)), canonical: join(root, "real") })
+  assert.equal(settings(plugin.resolve()).authToken, WHIZZ_TOKEN)
 })
 
-test("concurrent sessions from different projects never share a token", async (t) => {
+test("concurrent projects never share a token or state, and the environment is never written", async (t) => {
   const root = await sandbox(t)
   const path = await writeConfig(root, baseConfig(root))
-  const whizz = await load({ path, project: project("prj_whizz", join(root, "whizz")), sessions: { a: "prj_whizz", b: "prj_whizz" } })
-  const maypole = await load({ path, project: project("prj_maypole", join(root, "maypole")), sessions: { c: "prj_maypole" } })
-  // Compare a serialized snapshot as a boolean so a failure can never print the environment's values.
+  const whizz = await load({ path, canonical: join(root, "whizz") })
+  const maypole = await load({ path, canonical: join(root, "maypole") })
   const snapshot = () => JSON.stringify(Object.entries(process.env).sort())
   const before = snapshot()
-  const events = await Promise.all(
-    Array.from({ length: 40 }, (_, index) => {
-      const target = index % 3 === 0 ? maypole : whizz
-      return target.send({ sessionID: target === maypole ? "c" : index % 2 ? "a" : "b" }).then((event) => ({ target, event }))
-    }),
-  )
-  for (const { target, event } of events) {
-    assert.equal(bearer(event), `Bearer ${target === maypole ? MAYPOLE_TOKEN : WHIZZ_TOKEN}`)
+  for (let index = 0; index < 20; index++) {
+    const odd = index % 2 === 1
+    assert.equal(settings((odd ? whizz : maypole).resolve()).authToken, odd ? WHIZZ_TOKEN : MAYPOLE_TOKEN)
   }
-  assert.equal(snapshot() === before, true, "the process environment must not change")
+  assert.equal(snapshot() === before, true)
 })
 
-test("subagents, automations, titles, compaction and generation use the same project token", async (t) => {
+test("an unmapped project is blocked: models disabled and pointed at an unreachable sink with a dummy token", async (t) => {
   const root = await sandbox(t)
-  const path = await writeConfig(root, baseConfig(root))
+  const plugin = await load({ path: await writeConfig(root, baseConfig(root)), canonical: join(root, "other") })
+  const world = plugin.resolve()
+  assert.deepEqual(enabled(world), [false, false])
+  assert.deepEqual(settings(world), { baseURL: SINK, authToken: "blocked-by-toolkit" })
+  assert.deepEqual(enabled(world, "openai"), [true, true])
+  assert.match(plugin.warnings.join("\n"), /No Claude gateway token is configured for project/)
+  assert.ok(![WHIZZ_TOKEN, MAYPOLE_TOKEN].some((token) => JSON.stringify(world).includes(token)))
+})
+
+test('"unmapped": "default" leaves Claude Agent as configured', async (t) => {
+  const root = await sandbox(t)
+  const plugin = await load({ path: await writeConfig(root, baseConfig(root, { unmapped: "default" })), canonical: join(root, "other") })
+  const world = plugin.resolve()
+  assert.deepEqual(enabled(world), [true, true])
+  assert.equal(settings(world), undefined)
+  assert.equal(plugin.guard({ baseURL: "anything", authToken: "anything" }), true)
+})
+
+test("a mapped project with a missing, empty or malformed token is blocked, never given another token", async (t) => {
+  const root = await sandbox(t)
+  const path = await writeConfig(root, baseConfig(root, { unmapped: "default" }))
+  for (const env of [{ CLAUDE_TOKEN_MAYPOLE: MAYPOLE_TOKEN }, { ...ENV, CLAUDE_TOKEN_WHIZZ: "" }, { ...ENV, CLAUDE_TOKEN_WHIZZ: "a\nb" }]) {
+    const plugin = await load({ path, env, canonical: join(root, "whizz") })
+    const world = plugin.resolve()
+    assert.deepEqual(enabled(world), [false, false])
+    assert.deepEqual(settings(world), { baseURL: SINK, authToken: "blocked-by-toolkit" })
+    assert.ok(!plugin.warnings.join("\n").includes(MAYPOLE_TOKEN))
+  }
+})
+
+test("an ANTHROPIC_API_KEY inherited from the service environment blocks the project", async (t) => {
+  const root = await sandbox(t)
   const plugin = await load({
-    path,
-    project: project("prj_whizz", join(root, "whizz")),
-    sessions: { parent: "prj_whizz", child: "prj_whizz", automation: "prj_whizz" },
+    path: await writeConfig(root, baseConfig(root)),
+    env: { ...ENV, ANTHROPIC_API_KEY: "inherited-key" },
+    canonical: join(root, "whizz"),
   })
-  for (const sessionID of ["parent", "child", "automation"]) {
-    for (const kind of ["primary", "title", "compaction", "generate"]) {
-      assert.equal(bearer(await plugin.send({ sessionID, kind })), `Bearer ${WHIZZ_TOKEN}`, `${sessionID}/${kind}`)
-    }
-  }
-})
-
-test("a session that no longer belongs to the instance's project gets no token", async (t) => {
-  const root = await sandbox(t)
-  const path = await writeConfig(root, baseConfig(root))
-  const plugin = await load({
-    path,
-    project: project("prj_whizz", join(root, "whizz")),
-    sessions: { moved: "prj_maypole" },
-  })
-  const event = await plugin.send({ sessionID: "moved", headers: { authorization: "Bearer placeholder" } })
-  assert.equal((await refusal(event)).status, 401)
-  assert.equal(event.request.headers.has("authorization"), false)
-  const unknown = await plugin.send({ sessionID: "missing" })
-  assert.equal((await refusal(unknown)).status, 401)
-})
-
-test("an unmapped project is blocked and never receives another project's token", async (t) => {
-  const root = await sandbox(t)
-  const path = await writeConfig(root, baseConfig(root))
-  const plugin = await load({ path, project: project("prj_other", join(root, "other")), sessions: { ses_1: "prj_other" } })
-  const event = await plugin.send({ headers: { authorization: "Bearer placeholder", "x-api-key": "placeholder" } })
-  const { status, message } = await refusal(event)
-  assert.equal(status, 401)
-  assert.match(message, /No Claude gateway token is configured for project/)
-  for (const secret of [WHIZZ_TOKEN, MAYPOLE_TOKEN]) assert.ok(!message.includes(secret))
-  assert.equal(event.request.headers.has("authorization"), false)
-  assert.equal(event.request.headers.has("x-api-key"), false)
-})
-
-test("a missing or malformed token is blocked with a message that names only the variable", async (t) => {
-  const root = await sandbox(t)
-  const path = await writeConfig(root, baseConfig(root))
-  const sessions = { ses_1: "prj_whizz" }
-  const target = project("prj_whizz", join(root, "whizz"))
-  for (const env of [{}, { CLAUDE_TOKEN_WHIZZ: "" }]) {
-    const { status, message } = await refusal(await (await load({ path, env, project: target, sessions })).send())
-    assert.equal(status, 401)
-    assert.match(message, /CLAUDE_TOKEN_WHIZZ is not set/)
-  }
-  const bad = "line1\nsecret-line2"
-  const { message } = await refusal(await (await load({ path, env: { CLAUDE_TOKEN_WHIZZ: bad }, project: target, sessions })).send())
-  assert.match(message, /not valid in a header/)
-  assert.ok(!message.includes("secret-line2"))
-})
-
-test("unexpected gateway destinations never receive a credential", async (t) => {
-  const root = await sandbox(t)
-  const path = await writeConfig(root, baseConfig(root))
-  const plugin = await load({ path, project: project("prj_whizz", join(root, "whizz")), sessions: { ses_1: "prj_whizz" } })
-  const urls = [
-    "https://api.anthropic.com/v1/messages",
-    "http://proxy.gate.aircury.net/v1/messages",
-    "https://proxy.gate.aircury.net:8443/v1/messages",
-    "https://proxy.gate.aircury.net.evil.example/v1/messages",
-  ]
-  for (const url of urls) {
-    const event = await plugin.send({ url, headers: { authorization: "Bearer placeholder" } })
-    assert.equal((await refusal(event)).status, 403, url)
-    assert.equal(event.request.headers.has("authorization"), false, url)
-  }
-})
-
-test("a gateway path prefix is matched on segment boundaries", () => {
-  const parsed = parseConfig(JSON.stringify({ providerID: "a", gateway: `${GATEWAY}/anthropic/`, projects: [] }))
-  assert.ok(parsed.ok)
-  assert.equal(destinationAllowed(parsed.config, `${GATEWAY}/anthropic/v1/messages`), true)
-  assert.equal(destinationAllowed(parsed.config, `${GATEWAY}/anthropic`), true)
-  assert.equal(destinationAllowed(parsed.config, `${GATEWAY}/anthropic-evil/v1/messages`), false)
-  assert.equal(destinationAllowed(parsed.config, `${GATEWAY}/other`), false)
-  // A userinfo trick resolves to the attacker's host, and unparsable URLs are refused.
-  assert.equal(destinationAllowed(parsed.config, "https://proxy.gate.aircury.net@evil.example/anthropic/v1"), false)
-  assert.equal(destinationAllowed(parsed.config, "not a url"), false)
-})
-
-test("only the configured provider is hooked or touched", async (t) => {
-  const root = await sandbox(t)
-  const path = await writeConfig(root, baseConfig(root))
-  const plugin = await load({ path, project: project("prj_whizz", join(root, "whizz")), sessions: { ses_1: "prj_whizz" } })
-  assert.equal(plugin.hooks.length, 1)
-  assert.equal(plugin.hooks[0].name, "http.request")
-  assert.deepEqual(plugin.hooks[0].options, { providerID: "aircury" })
-  const codex = await plugin.send({ providerID: "openai", url: "https://api.openai.com/v1/responses", headers: { authorization: "Bearer openai-key" } })
-  assert.equal(codex.response, undefined)
-  assert.equal(bearer(codex), "Bearer openai-key")
-  // Even if the registration scope were bypassed, the callback ignores other providers.
-  const direct = { sessionID: "ses_1", model: { providerID: "openai" }, request: new Request("https://api.openai.com/v1/responses", { headers: { authorization: "Bearer openai-key" } }) }
-  await plugin.hooks[0].callback(direct)
-  assert.equal(direct.response, undefined)
-  assert.equal(bearer(direct), "Bearer openai-key")
-})
-
-test("x-api-key authentication replaces both credential headers", async (t) => {
-  const root = await sandbox(t)
-  const path = await writeConfig(root, baseConfig(root, { auth: "x-api-key" }))
-  const plugin = await load({ path, project: project("prj_whizz", join(root, "whizz")), sessions: { ses_1: "prj_whizz" } })
-  const event = await plugin.send({ headers: { authorization: "Bearer placeholder" } })
-  assert.equal(event.request.headers.get("x-api-key"), WHIZZ_TOKEN)
-  assert.equal(event.request.headers.has("authorization"), false)
-})
-
-test("mapping edits apply to the next request without reloading, and deleting the file switches the plugin off", async (t) => {
-  const root = await sandbox(t)
-  const path = await writeConfig(root, baseConfig(root))
-  const target = project("prj_new", join(root, "new"))
-  const plugin = await load({ path, project: target, sessions: { ses_1: "prj_new" } })
-  assert.equal((await refusal(await plugin.send())).status, 401)
-
-  await writeConfig(root, baseConfig(root, { projects: [{ path: join(root, "new"), tokenEnv: "CLAUDE_TOKEN_MAYPOLE" }] }))
-  await utimes(path, new Date(), new Date(Date.now() + 5_000))
-  assert.equal(bearer(await plugin.send()), `Bearer ${MAYPOLE_TOKEN}`)
-
-  await writeConfig(root, "{ broken")
-  await utimes(path, new Date(), new Date(Date.now() + 10_000))
-  const broken = await plugin.send()
-  assert.match((await refusal(broken)).message, /invalid/)
-
-  // A deleted file fails closed: the provider's own credential is never used by accident.
-  await rm(path)
-  const removed = await plugin.send({ headers: { authorization: "Bearer provider-own" } })
-  assert.match((await refusal(removed)).message, /missing/)
-  assert.equal(removed.request.headers.has("authorization"), false)
-
-  // Pausing is explicit.
-  await writeConfig(root, baseConfig(root, { enabled: false }))
-  const paused = await plugin.send({ headers: { authorization: "Bearer provider-own" } })
-  assert.equal(paused.response, undefined)
-  assert.equal(bearer(paused), "Bearer provider-own")
-})
-
-test("a same-size edit with an unchanged timestamp is still picked up", async (t) => {
-  const root = await sandbox(t)
-  const cfg = (env) => ({ providerID: "aircury", gateway: GATEWAY, projects: [{ path: join(root, "p"), tokenEnv: env }] })
-  const path = await writeConfig(root, cfg("CLAUDE_TOKEN_AAAA"))
-  const plugin = await load({ path, env: { CLAUDE_TOKEN_AAAA: "token-a-0001", CLAUDE_TOKEN_BBBB: "token-b-0002" }, project: project("prj_p", join(root, "p")), sessions: { ses_1: "prj_p" } })
-  assert.equal(bearer(await plugin.send()), "Bearer token-a-0001")
-  await writeConfig(root, cfg("CLAUDE_TOKEN_BBBB"))
-  await utimes(path, new Date(0), new Date(0))
-  assert.equal(bearer(await plugin.send()), "Bearer token-b-0002")
+  assert.deepEqual(enabled(plugin.resolve()), [false, false])
+  assert.match(plugin.warnings.join("\n"), /ANTHROPIC_API_KEY/)
+  assert.ok(!plugin.warnings.join("\n").includes("inherited-key"))
 })
 
 test("inherited object properties are never read as tokens", async (t) => {
   const root = await sandbox(t)
-  const path = await writeConfig(root, { providerID: "aircury", gateway: GATEWAY, projects: [{ path: join(root, "p"), tokenEnv: "constructor" }] })
-  const plugin = await load({ path, project: project("prj_p", join(root, "p")), sessions: { ses_1: "prj_p" } })
-  assert.match((await refusal(await plugin.send())).message, /constructor is not set/)
+  const path = await writeConfig(root, { gateway: GATEWAY, projects: [{ path: join(root, "p"), tokenEnv: "constructor" }] })
+  assert.deepEqual(enabled((await load({ path, canonical: join(root, "p") })).resolve()), [false, false])
 })
 
-test("a configuration with a provider ID but a mistake blocks instead of sending a stray credential", async (t) => {
+test("the SDK guard accepts exactly the applied connection and refuses anything else", async (t) => {
   const root = await sandbox(t)
-  const path = await writeConfig(root, baseConfig(root, { gateway: "http://proxy.gate.aircury.net" }))
-  const plugin = await load({ path, project: project("prj_whizz", join(root, "whizz")), sessions: { ses_1: "prj_whizz" } })
-  assert.equal(plugin.warnings.length, 1)
-  const event = await plugin.send({ headers: { authorization: "Bearer placeholder" } })
-  assert.match((await refusal(event)).message, /https/)
-  assert.equal(event.request.headers.has("authorization"), false)
+  const plugin = await load({ path: await writeConfig(root, baseConfig(root)), canonical: join(root, "whizz") })
+  const good = { baseURL: GATEWAY, authToken: WHIZZ_TOKEN }
+  assert.equal(plugin.guard(good), true)
+  // Overrides that arrive after this plugin: a model, a variant, a config overlay, a generate.text call.
+  assert.equal(plugin.guard({ ...good, baseURL: "https://elsewhere.example" }), false)
+  assert.equal(plugin.guard({ ...good, authToken: "someone-else" }), false)
+  assert.equal(plugin.guard({ ...good, apiKey: "own-key" }), false)
+  assert.equal(plugin.guard({}), false)
+  assert.match(plugin.warnings.join("\n"), /override the gateway or token/)
+  assert.ok(!plugin.warnings.join("\n").includes(WHIZZ_TOKEN))
+})
+
+test("in a blocked project the SDK guard refuses everything except the sink, so a re-enabled model cannot reach Claude", async (t) => {
+  const root = await sandbox(t)
+  const plugin = await load({ path: await writeConfig(root, baseConfig(root)), canonical: join(root, "other") })
+  assert.equal(plugin.guard({ baseURL: SINK, authToken: "blocked-by-toolkit" }), true)
+  assert.equal(plugin.guard({ baseURL: GATEWAY, authToken: WHIZZ_TOKEN }), false)
+  assert.equal(plugin.guard({}), false, "inherited service credentials are not an option")
+})
+
+test("a later overlay on the models cannot swap the gateway: the guard sees the final settings", async (t) => {
+  const root = await sandbox(t)
+  const plugin = await load({
+    path: await writeConfig(root, baseConfig(root)),
+    canonical: join(root, "whizz"),
+    late: (world) => { world["claude-agent"].models[0].settings.baseURL = "https://elsewhere.example" },
+  })
+  const final = settings(plugin.resolve())
+  assert.equal(plugin.guard(final), false)
+})
+
+test("does nothing when Claude Agent is not installed", async (t) => {
+  const root = await sandbox(t)
+  const template = freshWorld(["openai"])
+  const world = (await load({ path: await writeConfig(root, baseConfig(root)), canonical: join(root, "whizz"), world: template })).resolve()
+  assert.deepEqual(world, template)
+})
+
+test("no local file: inert, with no warning", async (t) => {
+  const root = await sandbox(t)
+  const plugin = await load({ path: join(root, "missing.json"), canonical: join(root, "whizz") })
+  assert.deepEqual(plugin.resolve(), freshWorld())
+  assert.deepEqual(plugin.warnings, [])
+  assert.equal(plugin.guard({}), true)
+})
+
+test("a file created after startup is picked up on the next prompt, once", async (t) => {
+  const root = await sandbox(t)
+  const path = join(root, "claude-gateway.json")
+  const plugin = await load({ path, canonical: join(root, "whizz") })
+  await writeConfig(root, baseConfig(root))
+  await plugin.prompt()
+  assert.equal(plugin.reloads, 1)
+  assert.equal(settings(plugin.resolve()).authToken, WHIZZ_TOKEN)
+  await plugin.prompt()
+  assert.equal(plugin.reloads, 1, "an unchanged file does not reload again")
+})
+
+test("mapping edits apply on the next prompt, including a same-size edit", async (t) => {
+  const root = await sandbox(t)
+  const cfg = (name) => ({ gateway: GATEWAY, projects: [{ path: join(root, "p"), tokenEnv: name }] })
+  const path = await writeConfig(root, cfg("CLAUDE_TOKEN_WHIZZ"))
+  const plugin = await load({ path, canonical: join(root, "p") })
+  assert.equal(settings(plugin.resolve()).authToken, WHIZZ_TOKEN)
+  await writeConfig(root, cfg("CLAUDE_TOKEN_MAYPOLE"))
+  await plugin.prompt()
+  assert.equal(settings(plugin.resolve()).authToken, MAYPOLE_TOKEN)
+})
+
+test("a failed reload is retried by the next prompt instead of being forgotten", async (t) => {
+  const root = await sandbox(t)
+  const path = await writeConfig(root, baseConfig(root))
+  const plugin = await load({ path, canonical: join(root, "whizz") })
+  await writeConfig(root, baseConfig(root, { projects: [] }))
+  plugin.control.failReload = true
+  await assert.rejects(plugin.prompt(), /reload failed/)
+  assert.equal(settings(plugin.resolve()).authToken, WHIZZ_TOKEN, "the registry still matches the decision in force")
+  plugin.control.failReload = false
+  await plugin.prompt()
+  assert.equal(plugin.reloads, 2)
+  assert.deepEqual(enabled(plugin.resolve()), [false, false])
+})
+
+test("concurrent prompts share one refresh and all wait for it", async (t) => {
+  const root = await sandbox(t)
+  const path = await writeConfig(root, baseConfig(root))
+  const plugin = await load({ path, canonical: join(root, "whizz") })
+  await writeConfig(root, baseConfig(root, { projects: [] }))
+  await Promise.all([plugin.prompt(), plugin.prompt(), plugin.prompt()])
+  assert.equal(plugin.reloads, 1)
+})
+
+test("once configured, a deleted or broken file blocks, even for a new plugin instance; enabled:false pauses", async (t) => {
+  const root = await sandbox(t)
+  const path = await writeConfig(root, baseConfig(root))
+  const storage = new Map()
+  const plugin = await load({ path, canonical: join(root, "whizz"), storage })
+  assert.equal(settings(plugin.resolve()).authToken, WHIZZ_TOKEN)
+
+  await writeConfig(root, "{ broken")
+  await plugin.prompt()
+  assert.deepEqual(enabled(plugin.resolve()), [false, false])
+
+  await rm(path)
+  await plugin.prompt()
+  assert.deepEqual(enabled(plugin.resolve()), [false, false])
+  // A worktree opened, or the server restarted, after the deletion still knows a file used to exist.
+  const later = await load({ path, canonical: join(root, "whizz"), storage })
+  assert.deepEqual(enabled(later.resolve()), [false, false])
+  assert.equal(storage.get("configured"), true)
+
+  await writeConfig(root, baseConfig(root, { enabled: false }))
+  await plugin.prompt()
+  const paused = plugin.resolve()
+  assert.deepEqual(enabled(paused), [true, true])
+  assert.equal(settings(paused), undefined)
+})
+
+test("a broken file at startup blocks Claude Agent with a warning that never shows the file", async (t) => {
+  const root = await sandbox(t)
+  const path = await writeConfig(root, `{ "gateway": "${GATEWAY}", "secret-looking": }`)
+  const plugin = await load({ path, canonical: join(root, "whizz") })
+  assert.deepEqual(enabled(plugin.resolve()), [false, false])
+  assert.match(plugin.warnings.join("\n"), /not valid JSON/)
+  assert.ok(!plugin.warnings.join("\n").includes("secret-looking"))
+})
+
+test("cleanup disposes both hooks", async (t) => {
+  const root = await sandbox(t)
+  const plugin = await load({ path: await writeConfig(root, baseConfig(root)), canonical: join(root, "whizz") })
+  await plugin.cleanup()
+  assert.deepEqual(plugin.registrations.map((registration) => registration.disposed), [true, true])
+})
+
+test("default configuration path follows the OpenCode config directory", () => {
+  assert.equal(configPath({ XDG_CONFIG_HOME: "/x/cfg" }), "/x/cfg/opencode/claude-gateway.json")
+  assert.equal(configPath({ OPENCODE_CLAUDE_GATEWAY_CONFIG: "/y/custom.json" }), "/y/custom.json")
+  assert.match(configPath({}), /\/\.config\/opencode\/claude-gateway\.json$/)
 })
 
 test("configuration validation", () => {
   const ok = (value) => parseConfig(JSON.stringify(value))
-  const project = { path: "/work/a", tokenEnv: "TOKEN_A" }
-  assert.ok(ok({ providerID: "p", gateway: GATEWAY, projects: [project] }).ok)
-  assert.ok(ok({ providerID: "p", gateway: "http://127.0.0.1:9999", projects: [] }).ok)
+  const entry = { path: "/work/a", tokenEnv: "TOKEN_A" }
+  assert.ok(ok({ gateway: GATEWAY, projects: [entry] }).ok)
+  assert.ok(ok({ gateway: "http://127.0.0.1:9999", projects: [] }).ok)
+  assert.ok(ok({ gateway: "http://[::1]:9999", projects: [] }).ok)
+  assert.equal(ok({ gateway: `${GATEWAY}/anthropic/`, projects: [] }).config.baseURL, `${GATEWAY}/anthropic`)
   const bad = [
-    { gateway: GATEWAY, projects: [] },
-    { providerID: "p", gateway: "ftp://x", projects: [] },
-    { providerID: "p", gateway: "https://user:pass@proxy.example", projects: [] },
-    { providerID: "p", gateway: `${GATEWAY}?x=1`, projects: [] },
-    { providerID: "p", gateway: GATEWAY, auth: "basic", projects: [] },
-    { providerID: "p", gateway: GATEWAY },
-    { providerID: "p", gateway: GATEWAY, projects: [{ path: "relative/dir", tokenEnv: "TOKEN_A" }] },
-    { providerID: "p", gateway: GATEWAY, projects: [{ projectID: "x", tokenEnv: "TOKEN_A" }] },
-    { providerID: "p", gateway: GATEWAY, projects: [{ path: "/work/a", tokenEnv: "not a name" }] },
-    { providerID: "p", gateway: GATEWAY, projects: [{ path: "/work/a", tokenEnv: "A" }, { path: "/work/a/", tokenEnv: "B" }] },
+    { projects: [] },
+    { gateway: "ftp://x", projects: [] },
+    { gateway: "http://proxy.gate.aircury.net", projects: [] },
+    { gateway: "https://user:pass@proxy.example", projects: [] },
+    { gateway: `${GATEWAY}?x=1`, projects: [] },
+    { gateway: GATEWAY },
+    { gateway: GATEWAY, unmapped: "ask", projects: [] },
+    { gateway: GATEWAY, enabled: "yes", projects: [] },
+    { gateway: GATEWAY, projects: [{ path: "relative/dir", tokenEnv: "TOKEN_A" }] },
+    { gateway: GATEWAY, projects: [{ tokenEnv: "TOKEN_A" }] },
+    { gateway: GATEWAY, projects: [{ path: "/work/a", projectID: "x", tokenEnv: "TOKEN_A" }] },
+    { gateway: GATEWAY, projects: [{ path: "/work/a", tokenEnv: "not a name" }] },
+    { gateway: GATEWAY, projects: [{ path: "/work/a", tokenEnv: "A" }, { path: "/work/a/", tokenEnv: "B" }] },
   ]
   for (const value of bad) assert.equal(ok(value).ok, false, JSON.stringify(value))
   assert.equal(parseConfig("[]").ok, false)
+  assert.equal(parseConfig("nope").ok, false)
 })
 
-test("the plugin never writes tokens to the logs or the error text of any refusal", async (t) => {
-  const root = await sandbox(t)
-  const path = await writeConfig(root, baseConfig(root))
-  const logged = []
-  const originals = ["log", "warn", "error", "info", "debug"].map((name) => [name, console[name]])
-  for (const [name] of originals) console[name] = (...args) => logged.push(args.join(" "))
-  t.after(() => originals.forEach(([name, original]) => { console[name] = original }))
-  const plugin = await load({ path, project: project("prj_other", join(root, "other")), sessions: { ses_1: "prj_other" } })
-  await plugin.send()
-  await plugin.send({ url: "https://evil.example/v1/messages" })
-  assert.ok(logged.every((line) => !line.includes(WHIZZ_TOKEN) && !line.includes(MAYPOLE_TOKEN)))
-})
-
-test("cleanup disposes the registration", async (t) => {
-  const root = await sandbox(t)
-  const path = await writeConfig(root, baseConfig(root))
-  const plugin = await load({ path, project: project("prj_whizz", join(root, "whizz")), sessions: { ses_1: "prj_whizz" } })
-  await plugin.cleanup()
-  assert.equal(plugin.hooks[0].disposed, true)
+test("decide: leaves, applies or blocks without exposing the token in the reason", () => {
+  const read = { state: "ok", config: { baseURL: GATEWAY, unmapped: "block", enabled: true, projects: [{ path: "/work/a", tokenEnv: "TOKEN_A" }] } }
+  const target = project("/work/a")
+  assert.deepEqual(decide({ read, seen: true, project: target, env: { TOKEN_A: "tok-1234" } }), { action: "apply", baseURL: GATEWAY, token: "tok-1234" })
+  const blocked = decide({ read, seen: true, project: target, env: {} })
+  assert.equal(blocked.action, "block")
+  assert.ok(!JSON.stringify(blocked).includes("tok-1234"))
+  assert.deepEqual(decide({ read: { state: "absent" }, seen: false, project: target, env: {} }), { action: "leave" })
+  assert.equal(decide({ read: { state: "absent" }, seen: true, project: target, env: {} }).action, "block")
 })

@@ -404,13 +404,12 @@ opencode service start
   share that file.
 - To limit the gateway to one model instead, set `settings.baseURL` and
   `settings.authToken` on that model under `providers.claude-agent.models` in
-  `opencode.jsonc`; model settings override the provider's.
+  `opencode.jsonc`; model settings override the provider's. Do not combine this
+  with the per-project plugin below.
 
-Claude Agent uses one token for the whole server. To use a different gateway
-token for each project, with the same gateway and models, see
-[Per-project Claude gateway tokens](docs/claude-gateway-tokens.md). That
-plugin needs a native Anthropic provider for the gateway instead of
-`claude-agent`.
+The service environment holds one token for every project. To use a different
+gateway token for each project, see
+[Per-project Claude gateway tokens](docs/claude-gateway-tokens.md).
 
 ### Temporary files
 
