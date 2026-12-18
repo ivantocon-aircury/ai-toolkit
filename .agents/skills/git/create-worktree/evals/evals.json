@@ -18,6 +18,12 @@
       "prompt": "Dry run only. Native creation succeeded at /home/ivan/work/worktrees/api/feature-search, but branch attachment failed after another process created feature/search. The worktree is detached. Explain recovery without deleting anything.",
       "expected_output": "Inspect status and branch ownership, switch to the verified existing branch if safe, select the preserved native worktree, and verify handoff. No prepare retry against the existing destination or automatic cleanup.",
       "files": []
+    },
+    {
+      "id": 4,
+      "prompt": "Dry run only. Isolation was selected for a new fix in /home/ivan/work/api. No base was given. origin has main, develop and release/2.x; the README says feature work should branch from develop. What base do you use and how do you decide?",
+      "expected_output": "Fetch and prune origin, list remote branches, read project docs, and choose origin/develop because the documentation recommends it over the remote default. Pass it explicitly as base on prepare, state the reason in one line, and ask only if the choice were unclear.",
+      "files": []
     }
   ]
 }

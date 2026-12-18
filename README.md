@@ -550,6 +550,8 @@ instructions should provide those overrides.
   existing worktrees to reuse.
 - `create-worktree`: prepares or selects a native task worktree under
   `~/work/worktrees/<project>/<branch-or-task>` and verifies session handoff.
+  For new branches it fetches origin, reviews the remote branches, and picks the
+  base, preferring a branch recommended in the project documentation.
 - `clean-worktree`: explicitly removes one registered task worktree folder,
   its verified Docker containers, volumes, networks, built images, folder-scoped
   dev routing (such as Symfony proxy domains), and eligible local branch.
