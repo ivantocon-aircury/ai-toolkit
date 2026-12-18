@@ -19,8 +19,24 @@ Preserve a supplied work reference in the repository's format.
 Never invent or require one when none was supplied.
 
 Use an explicit starting ref when supplied.
-Otherwise infer it from project instructions, remote default, current branch,
-upstream, and task context.
+Otherwise choose the base deliberately for a new branch:
+
+1. Run `git fetch --prune origin`, then list the remote branches with
+   `git branch -r` so the choice reflects current origin state.
+2. Read project instructions and documentation (`AGENTS.md`, `README`,
+   contributing or branching docs) for a recommended base or branching model,
+   such as `develop`, `staging`, `preview`, or release branches. A documented
+   recommendation takes precedence over inference.
+3. Without a documented recommendation, compare candidates (the remote default,
+   long-lived integration branches, and any branch the task clearly builds on)
+   by relevance to the task, recency, and ancestry, for example with
+   `git log --oneline origin/<candidate>..origin/<other>`.
+   Prefer the integration branch the work will merge into; use a feature branch
+   only when the task explicitly depends on its unmerged changes.
+4. Prefer the `origin/<branch>` ref over a possibly stale local branch.
+   When the choice is not obvious, ask; otherwise state the chosen base and the
+   reason in one line and proceed.
+
 Verify the ref and make any local/remote difference explicit.
 Pass the selected base explicitly for a new branch so canonical `HEAD` is not
 accidentally used when another ref was intended.
@@ -64,7 +80,8 @@ Prepare and select request a native session move.
 Wait for the next step boundary, then inspect the active directory again.
 Verify canonical repository identity, linked-worktree registration, task branch,
 `HEAD`, starting ancestry, and compatible Git status before continuing.
-Report the absolute path, branch, base, and dependency-copy outcome.
+Report the absolute path, branch, base with the reason it was chosen, and
+dependency-copy outcome.
 Run all subsequent task operations there, including explicit `workdir` values.
 
 A failed branch attachment leaves a registered detached worktree.
