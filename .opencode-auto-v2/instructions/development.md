@@ -26,6 +26,12 @@ Do not assume commands, package managers, containers, frameworks, or test tools.
 Discover them from project instructions and configuration. Prefer native OpenCode
 tools for reading, searching, editing, delegation, questions, and task tracking.
 
+In shell commands, use paths relative to the session's working directory, or
+absolute paths inside it. Do not `cd` into a subfolder and then reach back with
+`..`: the shell scanner may resolve `..` against the session directory instead,
+and raise a false external-directory permission prompt. Use `..` or paths outside
+the working directory only when the task genuinely requires files there.
+
 Write temporary files, such as pull-request bodies, scratch scripts, and command
 output, under `/tmp/opencode` (for example `/tmp/opencode/pr-body.md`), never
 directly under `/tmp` or another system temporary directory. That directory is
