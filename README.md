@@ -482,8 +482,13 @@ subagent delegation, and the agent's progress commentary visible individually.
   affect the verdict. Severity and confidence are shown as text badges such as
   `[HIGH] [confidence: medium]`.
 
-Subagents are bounded specialists: they cannot delegate further, return their
-results to Build, and default to one active child at a time. Build implements
+Subagents are bounded specialists with fresh context. The profile adds no
+`subagent` permission rules, so OpenCode's defaults apply: two levels of
+subagents, meaning a subagent may delegate to its own subagent, and any visible
+subagent (including the built-in `general` and `explore`) may be launched. Results
+return to the parent, and Build owns the final answer. One active child at a time
+and delegating further only for clearly independent work are guidance in
+`instructions/subagent-delegation.md`, not OpenCode settings. Build implements
 directly and delegates on concrete triggers defined in
 `instructions/subagent-delegation.md`: a `reviewer` pass after non-trivial
 changes, `researcher` for cross-cutting investigation, and `executor` for slow

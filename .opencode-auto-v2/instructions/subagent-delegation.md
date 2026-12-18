@@ -17,7 +17,11 @@ The main agent is responsible for:
 
 Subagents return concise evidence, results, and uncertainties to Build. They do
 not own the user task, make final architecture decisions, or claim task
-completion. They must not delegate further.
+completion. OpenCode allows two levels of subagents by default, so a subagent may
+delegate to its own subagent. Do that only when the split is clearly independent
+and worth the extra context; the delegating agent validates the nested result
+before returning its own. Nested subagents also return to their parent, not to
+the user, and Build remains responsible for the final answer.
 
 Default to at most one active subagent. Do not split ordinary work into a plan,
 research, implementation, and review chain. Use parallel subagents only when

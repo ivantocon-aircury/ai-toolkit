@@ -5,7 +5,6 @@ steps: 40
 permissions:
   - { action: task_worktree, resource: "*", effect: deny }
   - { action: edit, resource: "*", effect: deny }
-  - { action: subagent, resource: "*", effect: deny }
   # Publishing or recording work needs the user's approval even when delegated.
   # `git * commit*` also covers global options such as -C, -c, and --no-pager;
   # it may over-ask for commands that merely mention the words. Aliases and
