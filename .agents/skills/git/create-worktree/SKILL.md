@@ -19,28 +19,43 @@ Preserve a supplied work reference in the repository's format.
 Never invent or require one when none was supplied.
 
 Use an explicit starting ref when supplied.
-Otherwise choose the base deliberately for a new branch:
+Otherwise choose the base deliberately for a new branch. The base is always an
+`origin/<branch>` ref, never a local branch or canonical `HEAD`, and it is
+normally an environment branch, not the production branch:
 
 1. Run `git fetch --prune origin`, then list the remote branches with
    `git branch -r` so the choice reflects current origin state.
 2. Read project instructions and documentation (`AGENTS.md`, `README`,
-   contributing or branching docs) for a recommended base or branching model,
-   such as `develop`, `staging`, `preview`, or release branches. A documented
-   recommendation takes precedence over inference.
-3. Without a documented recommendation, compare candidates (the remote default,
-   long-lived integration branches, and any branch the task clearly builds on)
-   by relevance to the task, recency, and ancestry, for example with
-   `git log --oneline origin/<candidate>..origin/<other>`.
-   Prefer the integration branch the work will merge into; use a feature branch
-   only when the task explicitly depends on its unmerged changes.
-4. Prefer the `origin/<branch>` ref over a possibly stale local branch.
-   When the choice is not obvious, ask; otherwise state the chosen base and the
-   reason in one line and proceed.
+   contributing or branching docs) for the project's environment branches or
+   branching model. A documented recommendation takes precedence over inference.
+3. Classify the remote branches:
+   - Environment (pre-production) branches: `preview`, `staging`, `develop`,
+     `dev`, `qa`, `test`, `uat`, `integration`, or any name the project
+     documents as an environment.
+   - Production branches: `main`, `master`, `production`, `prod`.
+4. Select the base:
+   - One environment branch: use it and state it in one line.
+   - Several environment branches: ask the developer which one this card or
+     job targets, with the question tool. List the candidates, recommend one
+     with the reason, and do not guess from recency. A card or request that
+     names the target environment settles the choice without asking.
+   - No environment branch: use `origin/main` or `origin/master` only because
+     it is the sole long-lived branch, and say that this is the fallback.
+   - Do not branch from a production branch when an environment branch exists
+     unless the user explicitly asks for it.
+   - Use a feature branch only when the task explicitly depends on its unmerged
+     changes, and confirm that with the user first.
 
-Verify the ref and make any local/remote difference explicit.
-Pass the selected base explicitly for a new branch so canonical `HEAD` is not
-accidentally used when another ref was intended.
+Verify the ref with `git rev-parse --verify origin/<base>` and make any
+local/remote difference explicit.
+Pass the selected `origin/<base>` explicitly for a new branch so canonical
+`HEAD` or a stale local branch is not used.
 An existing branch retains its current tip; omit `base` when reusing it.
+
+After creation, record the base so later steps can reuse it:
+`git config branch.<branch>.aircury-base origin/<base>`.
+When reusing a worktree, read that value. If it is missing, infer it from
+`git merge-base` against the environment branches or ask the user, then record it.
 
 The adapter defaults to
 `~/work/worktrees/<canonical-project-name>/<branch-with-slashes-as-hyphens>`.

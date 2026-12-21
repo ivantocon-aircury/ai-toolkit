@@ -30,6 +30,9 @@ remain separate decisions. Respect stricter project and tool-permission gates.
 
 Do not copy the execution rules from these skills. Load them and pass the relevant task, path, branch, base, remote, and issue-reference context.
 
+Carry the base recorded at worktree creation (`branch.<branch>.aircury-base`)
+through commit, push, and PR creation. Do not re-derive it from the remote default.
+
 ## Establish The Lifecycle
 
 At the start, determine the requested endpoint of the Git workflow:

@@ -35,9 +35,12 @@ are clear. Ask if changes, commits, destination, or ownership are ambiguous.
 
 ## Verify Readiness
 
-- Resolve head, remote, and base from the explicit request, repository
-  instructions, upstream and remote default, then global defaults. Ask only when
-  ambiguity remains.
+- Resolve head, remote, and base from the explicit request, the base recorded when
+  the worktree was created (`git config branch.<branch>.aircury-base`, without the
+  `origin/` prefix for `gh`), repository instructions, upstream and remote
+  default, then global defaults. The PR targets the branch the head was created
+  from. If the requested and recorded bases differ, ask before proceeding. Ask
+  only when ambiguity remains.
 - Do not create a PR whose head and base are the same.
 - Verify that the base exists, then inspect the complete head-to-base commit list,
   diff, staged and unstaged changes, and untracked files. The title and body must
