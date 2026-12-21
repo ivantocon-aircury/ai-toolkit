@@ -20,9 +20,11 @@ not authorize a push. Respect stricter project and tool-permission gates.
 
 - Confirm the command is running in the task's intended worktree and on the intended branch, not a default or target branch by accident.
 - Load `inspect-git-state` and review the branch, upstream, remotes, ahead/behind state, relevant commits, and all local changes.
-- Resolve remote and base by precedence: explicit request, repository instructions,
-  current upstream and remote default, then `origin` and its default branch. Ask
-  only when multiple plausible choices remain.
+- Resolve remote and base by precedence: explicit request, the base recorded when
+  the worktree was created (`git config branch.<branch>.aircury-base`), repository
+  instructions, current upstream and remote default, then `origin` and its default
+  branch. The remote default branch is not a silent fallback when a recorded base
+  exists. Ask only when multiple plausible choices remain.
 - Relevant uncommitted changes must be committed or explicitly left for later before publication. Do not hide them with a stash or discard them.
 - Do not include unrelated commits merely because they are reachable from the branch. Compare the branch with its intended base and stop if branch history is not the coherent unit expected by the caller.
 - Fetch the resolved remote and verify the target refs. Follow the repository's

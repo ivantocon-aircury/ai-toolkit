@@ -153,7 +153,11 @@ when available, use `worktree-workflow` and `create-worktree` when it directs.
 If a required isolation mechanism is unavailable, stop and report it. Follow governing project
 instructions; a branch-naming convention alone is not an isolation exception.
 Reuse a verified worktree that belongs to this card. Name a new branch with the
-card reference, as described in "Card Reference". Then do what the card asks,
+card reference, as described in "Card Reference". Pass the card context to
+`create-worktree` so it can pick the environment base branch (for example a card
+naming its target environment); it asks the developer when several exist. In
+unattended mode the authorization must name the base; stop if several
+environment branches exist and none is named. Then do what the card asks,
 following the project's instructions and established workflows.
 
 ## Drive The Selected Workflow
@@ -247,8 +251,11 @@ in order, with the specifics the user needs to judge them:
 
 1. Commit the changes: the intended commit message and the files included.
 2. Push the branch: branch name and remote.
-3. Open the pull request: intended title and base branch. If a matching open PR
-   already exists, say so and confirm it instead of creating another.
+3. Open the pull request: intended title and base branch, which is the branch
+   the worktree was created from (recorded in `branch.<branch>.aircury-base`,
+   for example `preview`). The user may override it in the same approval. If a
+   matching open PR already exists, say so and confirm it instead of creating
+   another.
 4. For a board-backed workflow, move the card to the next column, as described
    in "Propose A Column", recommending the one for work awaiting review (for
    example, `In Review`).
