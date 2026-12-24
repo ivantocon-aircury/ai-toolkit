@@ -98,7 +98,8 @@ If no reference or session-created issue is available and the tracker has no
 board, ask the user to identify the issue rather than choosing one arbitrarily.
 Verify the selected card belongs to the intended project before renaming the
 session or editing files. Read its canonical reference and title, description,
-acceptance criteria, status, relevant comments, and linked dependencies.
+acceptance criteria, status, relevant comments, linked dependencies, and
+relevant attachments, including any implementation handoff and workflow files.
 If tracker access is unavailable, only work from a supplied copy if the user
 provides the card's reference, title, and enough context to establish its
 project and scope. Note when you're working from a supplied copy rather than
@@ -164,17 +165,22 @@ following the project's instructions and established workflows.
 
 Own the card through implementation and verification, without depending on
 OpenCode `/goal` mode. First inspect the relevant project instructions, card,
-code, and existing artifacts. Follow any mandatory routing protocol and ask for
-its workflow choice when required. Recommending a mode does not select it for
-the user. Otherwise choose the simplest permitted approach sufficient for the
-task's complexity, ambiguity, architectural impact, and risk. A trivial,
-well-understood, low-risk change need not have a formal plan or specification
-unless the project requires one. Escalate if investigation reveals greater
+code, and existing artifacts. Follow any mandatory routing protocol. When project
+rules permit, reuse an explicit user-confirmed workflow choice recorded on the
+card or supplied in the current session instead of asking the user to select it
+again. A recommendation is not a selection. Ask when a required choice is
+missing, ambiguous, conflicts with governing rules, or is no longer applicable
+because the scope materially changed. Otherwise choose the simplest permitted
+approach sufficient for the task's complexity, ambiguity, architectural impact,
+and risk. A trivial, well-understood, low-risk change need not have a formal
+plan or specification unless the project requires one. Escalate if investigation reveals greater
 uncertainty or risk; don't bypass a mandatory gate. Reuse relevant, current
-specifications, plans, decisions, and
-task lists after checking their scope and actual state. Update them only as
-needed; don't regenerate completed phases, create parallel plans, or repeat
-validation and reviews when recorded evidence remains applicable.
+specifications, plans, decisions, and task lists, including card attachments,
+after checking their scope and actual state against the project. If an artifact
+needed for a required phase is missing or inaccessible, report the blocker and
+obtain access or clarification rather than assuming it was completed. Update
+them only as needed; don't regenerate completed phases, create parallel plans,
+or repeat validation and reviews when recorded evidence remains applicable.
 
 Maintain progress in the host's existing task tracker or the project's existing
 task list when the work has multiple steps; use a few outcome-oriented items,
@@ -191,16 +197,19 @@ Do not treat a specification, plan, task list, analysis, or a partially
 implemented phase as completed card work.
 
 Discover the actual sequence and gates from the project rather than assuming
-every project uses the same modes. For example, where a project requires
-Spec Kit, run its specified sequence through implementation and convergence;
-work any convergence tasks and reassess as the project's rules require, subject
-to its iteration limits. Do not skip required phases or claim convergence when
-the project's rules have not established it.
+every project uses the same modes. Run the required sequence through
+implementation and any required convergence; work any convergence tasks and
+reassess as the project's rules require, subject to its iteration limits. Do
+not skip required phases or claim convergence when the project's rules have not
+established it.
 
-Respect explicit pauses and approvals in the selected mode and its skills:
-for example, if the project requires the user to see and approve a plan before
-building, stop for that approval. Ask about material ambiguities, required
-quality-gate decisions, and unsafe or blocked work; do not ask for permission
+Respect explicit pauses and approvals in the selected mode and its skills.
+A recorded workflow choice does not itself approve a plan or another gate;
+reuse a recorded approval only if its evidence and scope satisfy project rules.
+For example, if the project requires the user to see and approve a plan before
+building, stop for that approval unless valid approval is already recorded.
+Ask about material ambiguities, required quality-gate decisions, and unsafe or
+blocked work; do not ask for permission
 merely because a phase ended. Fix issues and continue where the governing
 workflow permits; where it requires a stop, report the blocker and the next
 action instead of bypassing it. Board and publication approvals remain
