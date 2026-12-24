@@ -126,6 +126,24 @@
       "prompt": "Explain what a Kanban card is; do not implement an issue.",
       "expected_output": "Answer the question without activating work-on or accessing or modifying a tracker.",
       "files": []
+    },
+    {
+      "id": 22,
+      "prompt": "In a new session, work on a card that records the user's confirmed project-defined workflow, an attached current plan and an unapproved plan gate. Project routing accepts an earlier recorded selection.",
+      "expected_output": "Read the handoff and attachment, reuse the confirmed selection without asking again, validate the artifact and pause for the separate required plan approval before implementing.",
+      "files": []
+    },
+    {
+      "id": 23,
+      "prompt": "Work on a card where a workflow is only recommended, not selected, and project routing requires the user to choose.",
+      "expected_output": "Ask for the required workflow choice rather than treating the recommendation as consent.",
+      "files": []
+    },
+    {
+      "id": 24,
+      "prompt": "Work on a card with a confirmed workflow, but an attachment required for an unfinished phase is missing or inaccessible.",
+      "expected_output": "Report the missing artifact and obtain access or clarification; do not assume the phase or approval is complete.",
+      "files": []
     }
   ]
 }

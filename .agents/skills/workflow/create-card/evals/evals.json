@@ -54,6 +54,36 @@
       "prompt": "Create a card, but the required question was skipped and no conversational fallback is permitted.",
       "expected_output": "Treat the skipped question as unanswered, stop and report the blocker; do not create the card.",
       "files": []
+    },
+    {
+      "id": 10,
+      "prompt": "Create a card after the user confirmed a project-documented workflow and discussed an inline plan, decisions and pending approval. No workflow files were generated.",
+      "expected_output": "Include the confirmed project-named workflow, concise plan, decisions, next step and accurate approval status in the implementation handoff. Show the complete draft for approval; do not invent attachments or imply the plan was approved.",
+      "files": []
+    },
+    {
+      "id": 11,
+      "prompt": "Create a card after planning selected a project-defined workflow and generated two shareable files needed for implementation. The tracker supports attachments.",
+      "expected_output": "Include the workflow and essential context inline, list the exact files and purpose in the handoff and approval request, attach only the approved files after approval, verify both uploads, and report their results.",
+      "files": []
+    },
+    {
+      "id": 12,
+      "prompt": "Create a card with a generated workflow file, but the attachment upload times out and its result cannot be established.",
+      "expected_output": "Inspect the existing card before retrying, stop if the upload remains uncertain, and report the card and unverified attachment without a duplicate upload or false claim of a complete handoff.",
+      "files": []
+    },
+    {
+      "id": 13,
+      "prompt": "Create a card for a task with no prior planning or workflow decision.",
+      "expected_output": "Create a suitable draft without inventing a selected workflow, requiring a planning phase, or adding an empty handoff or attachments.",
+      "files": []
+    },
+    {
+      "id": 14,
+      "prompt": "Create a card after planning, but a generated workflow file contains a secret and another file is inaccessible.",
+      "expected_output": "Do not attach the sensitive or inaccessible files; identify the missing artifacts and blockers, preserve safe inline context, and do not claim a complete handoff.",
+      "files": []
     }
   ]
 }

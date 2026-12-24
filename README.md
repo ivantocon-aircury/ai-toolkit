@@ -621,10 +621,12 @@ Use the active project's configured tracker integration and board conventions.
   checks for duplicates, and creates a ready-to-work card with a clear title,
   a description that follows the board's template for the card type (or
   structured context, goal, scope, and acceptance criteria sections), and
-  matching existing labels. It shows the complete draft for confirmation before
-  creating. For board-backed workflows it proposes a column, defaulting to the
-  one you name, then the repository's documented column, then `Backlog`;
-  issue-only trackers do not require a board.
+  matching existing labels. It carries confirmed workflow decisions and useful
+  planning context into an implementation handoff and attaches approved
+  generated workflow files. It shows the complete draft and attachments for
+  confirmation before creating. For board-backed workflows it proposes a
+  column, defaulting to the one you name, then the repository's documented
+  column, then `Backlog`; issue-only trackers do not require a board.
 - `@refine-card <reference or link>`: reviews an existing card written by a
   person against the repository and related cards, and proposes a rewrite
   with a clear title, structured description, acceptance criteria, and open
@@ -636,10 +638,11 @@ Use the active project's configured tracker integration and board conventions.
   or `Backlog`; if none exists, it lists the board's columns and asks).
   Renames the active session to `<card ref> - <card title>`, works in a
   dedicated worktree on a branch named with the card reference, and follows
-  the project's workflow. The repository's rules and processes always take
-  priority over the skill's defaults. For each card move it reads the board's
-  columns and proposes the next one, recommending the best fit. Every board
-  action (moves, comments, field changes) requires your approval first. When
+  the project's workflow, reusing a confirmed choice and relevant card
+  attachments where project rules permit. The repository's rules and processes
+  always take priority over the skill's defaults. For each card move it reads
+  the board's columns and proposes the next one, recommending the best fit.
+  Every board action (moves, comments, field changes) requires your approval first. When
   the work is done, a single approval covers the commit, push, pull request,
   and move to review where applicable, each listed with its details. An
   identified issue can also be handled without a board; non-code work follows

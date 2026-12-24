@@ -71,7 +71,7 @@ request and the board's taxonomy.
   Mark non-blocking assumptions or unknowns explicitly rather than inventing
   facts, reproduction steps, or implementation requirements. Leave
   implementation choices to whoever works on the card unless the user
-  specified them.
+  specified or confirmed them.
 - **Labels:** Use the smallest useful set of existing labels (for example,
   type and affected area) based on the board's taxonomy. Don't create labels
   or guess priority, assignee, or dates. If no existing label fits, leave it
@@ -79,12 +79,40 @@ request and the board's taxonomy.
 - Include only information appropriate for the board's audience. Omit secrets,
   personal data that is not needed, and unrelated repository content.
 
+## Prepare An Implementation Handoff
+
+When planning or a workflow selection has already taken place, include an
+**Implementation Handoff** section, or use an appropriate section of the
+project's template. Carry forward only relevant information needed by someone
+working in a new session:
+
+- The workflow explicitly selected by the user, using the project's own name;
+  distinguish a recommendation or unresolved choice from a confirmed selection.
+  Discover options and required gates from project documentation, not this skill.
+- A concise plan or summary, confirmed decisions and constraints, relevant code
+  locations and dependencies, completed phases, the next unfinished step, and
+  outstanding questions. Record approval status and evidence when known; never
+  imply that selecting a workflow approves its plan or other gates.
+- Identify files generated for this task by the selected workflow from the
+  conversation, existing artifacts, and project instructions.
+  Include their paths and purpose, and attach those files to the card. Do not
+  create planning files merely for attachment. Include essential context inline
+  so the handoff is understandable without relying solely on attachments.
+
+Review attachment contents for suitability for the board's audience. Do not
+attach secrets, unrelated content, or files the user has not authorized sharing.
+If an expected file is unavailable, unsafe to share, or attachment support is
+unavailable, identify the missing artifact and blocker in the draft; do not
+claim the handoff is complete. Omit the handoff section when there is no
+relevant planning or selection to carry forward.
+
 ## Review The Draft And Destination
 
 Show the complete proposed title, description (including acceptance criteria),
-labels, and tracker destination before creating. Let the user request changes;
-revise the draft and obtain confirmation of the resulting draft and destination
-before the write. Follow any more stringent project approval rules.
+labels, tracker destination, and exact files to attach before creating. Let the
+user request changes; revise the draft and obtain confirmation of the resulting
+draft, destination, and attachments before the writes. Follow any more stringent
+project approval rules.
 
 For a board-backed workflow, define the default column: the column explicitly
 named by the user, otherwise the repository's documented default Kanban column,
@@ -110,12 +138,17 @@ the user needs to approve.
 ## Create And Verify
 
 Create the card once in the confirmed destination, with a column when applicable.
-Apply the selected labels and verify the saved title, description, destination,
-and labels from the result or by reading back the card. If creation times out or
-returns an ambiguous result, search for the card before attempting another
-write. If the result remains uncertain, stop rather than risking a duplicate.
+Apply the selected labels and upload the approved files using the tracker's
+supported integration. Verify the saved title, description, destination, labels,
+and each approved attachment from the result or by reading back the card. If
+creation or an upload times out or returns an ambiguous result, inspect or search
+the tracker before attempting another write. If the result remains uncertain,
+stop rather than risking a duplicate card or attachment. If an upload fails or
+cannot be verified, report the existing card and each missing or unverified file
+and the blocker; do not claim a complete handoff or create a replacement card.
 
-Return the confirmed reference, title, link, destination, applicable column, and
-applied labels. If the tracker can't be determined or accessed, show the refined
-draft and the missing detail or access needed. Clearly distinguish suggested
-labels from applied ones, and never claim a draft was created on the tracker.
+Return the confirmed reference, title, link, destination, applicable column,
+applied labels, and attachment results. If the tracker can't be determined or
+accessed, show the refined draft and the missing detail or access needed.
+Clearly distinguish suggested labels from applied ones, and never claim a draft
+was created on the tracker.
